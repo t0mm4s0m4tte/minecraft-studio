@@ -42,7 +42,8 @@ Ambient Luminescence è il componente logico del **Trittico di Minecraft Studio*
 1. **[Aetheria LabPBR 32x](https://github.com/t0mm4s0m4tte/minecraft-studio/blob/master/docs/publish/MODRINTH_AETHERIA_LABPBR.md)**: Resource pack LabPBR 1.3 ad alta risoluzione con normali e canali emissivi al pixel.
 2. **[Luminary Shaders](https://github.com/t0mm4s0m4tte/minecraft-studio/blob/master/docs/publish/MODRINTH_LUMINARY_SHADERS.md)**: Shader pack Iris deferred con campionamento Multi-Scatter GGX e volumetria atmosferica.
 
-Se utilizzi **Prism Launcher** o **Modrinth App**, puoi scaricare direttamente il pacchetto 1-click **`Minecraft-Studio-Triptych-2.2.0.mrpack`** dalla [GitHub Release v2.2.0](https://github.com/t0mm4s0m4tte/minecraft-studio/releases/tag/v2.2.0).
+Se utilizzi **Prism Launcher** o **Modrinth App**, puoi scaricare direttamente il pacchetto 1-click **`Minecraft-Studio-Triptych-2.2.0.mrpack`** dalla [GitHub Release v2.2.0](https://github.com/t0mm4s0m4tte/minecraft-studio/releases/tag/v2.2.0).  
+Esplora la vetrina tecnica interattiva con benchmark e tavole grafiche: [https://t0mm4s0m4tte.github.io/minecraft-studio/](https://t0mm4s0m4tte.github.io/minecraft-studio/).
 
 ---
 

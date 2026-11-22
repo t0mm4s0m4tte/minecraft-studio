@@ -50,7 +50,8 @@ Luminary Shaders raggiunge il suo apice visivo combinato con gli altri due pilas
 1. **[Aetheria LabPBR 32x](https://github.com/t0mm4s0m4tte/minecraft-studio/blob/master/docs/publish/MODRINTH_AETHERIA_LABPBR.md)**: Resource pack con materiali LabPBR 1.3 ottimizzati specificamente per la BRDF di Luminary Shaders.
 2. **[Ambient Luminescence](https://github.com/t0mm4s0m4tte/minecraft-studio/blob/master/docs/publish/MODRINTH_AMBIENT_LUMINESCENCE.md)**: Luce dinamica per entità e oggetti tenuti in mano, iniettata in tempo reale nel deferred pipeline.
 
-Puoi installare l'intero Trittico in 1 click con **`Minecraft-Studio-Triptych-2.2.0.mrpack`** scaricabile dalla [GitHub Release v2.2.0](https://github.com/t0mm4s0m4tte/minecraft-studio/releases/tag/v2.2.0).
+Puoi installare l'intero Trittico in 1 click con **`Minecraft-Studio-Triptych-2.2.0.mrpack`** scaricabile dalla [GitHub Release v2.2.0](https://github.com/t0mm4s0m4tte/minecraft-studio/releases/tag/v2.2.0).  
+Vetrina interattiva con benchmark GPU e tavole di shading: [https://t0mm4s0m4tte.github.io/minecraft-studio/](https://t0mm4s0m4tte.github.io/minecraft-studio/).
 
 ---
 

@@ -2,6 +2,7 @@
 
 > **Release di produzione certificata Gold Master per Minecraft 1.21.1.**
 > Il Trittico integra in sinergia architetturale nativa il pacchetto di risorse LabPBR 1.3 **Aetheria LabPBR 32x**, la pipeline shader Iris deferred **Luminary Shaders** e il motore di illuminazione dinamica zero-allocation **Ambient Luminescence** per Fabric e NeoForge.
+> Vetrina ufficiale & documentazione interattiva: [https://t0mm4s0m4tte.github.io/minecraft-studio/](https://t0mm4s0m4tte.github.io/minecraft-studio/)
 
 ---
 

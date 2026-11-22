@@ -5,7 +5,10 @@
 ## 1. Repository & Release Status
 - **Branch**: `master`
 - **Current Release**: **v2.2.0 LTS ("Absolute World-Space Waving & Caustics, View-Invariant Hand/Entity IBL, 8-Tap Cavity AO & BlockState Light Precision")**
+- **Showcase Website (GitHub Pages)**: [https://t0mm4s0m4tte.github.io/minecraft-studio/](https://t0mm4s0m4tte.github.io/minecraft-studio/)
 - **Distribution Artifacts (`dist/`)**:
+  - `dist/Minecraft-Studio-Triptych-2.2.0.mrpack` (1-click bundle for Modrinth App & Prism Launcher)
+  - `dist/SHA256SUMS.txt` (deterministic cryptographic verification checksums)
   - `dist/ambient_luminescence-fabric-2.2.0.jar`
   - `dist/ambient_luminescence-neoforge-2.2.0.jar`
   - `dist/Aetheria-LabPBR-32x-2.2.0.zip`

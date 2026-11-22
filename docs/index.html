@@ -5,12 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Minecraft Studio // Trittico Grafico LabPBR 1.3 per Minecraft 1.21.1</title>
   <meta name="description" content="Vetrina tecnica ufficiale di Minecraft Studio per Minecraft 1.21.1 LTS: Aetheria LabPBR 32x, Luminary Shaders e Ambient Luminescence.">
+  <meta property="og:title" content="Minecraft Studio — Synergic Triptych v2.2.0 LTS">
+  <meta property="og:description" content="1.620 asset 32x LabPBR 1.3, illuminazione dinamica zero-allocation Fabric & NeoForge e pipeline Iris Deferred <= 3.8 ms per Minecraft 1.21.1.">
+  <meta property="og:image" content="https://t0mm4s0m4tte.github.io/minecraft-studio/branding/minecraft_studio_hero_banner.png">
+  <meta property="og:type" content="website">
+  <link rel="icon" type="image/png" href="branding/luminary_shaders_logo_512.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
       --bg: #0B0D10;
+      --bg-stage: #07090C;
       --surface: #12161C;
       --surface-elevated: #181D25;
       --surface-hover: #1F2530;
@@ -19,34 +25,55 @@
       --accent: #E5A93C;
       --accent-hover: #F0B74B;
       --accent-cyan: #38BDF8;
+      --accent-green: #34D399;
       --border-subtle: #232A36;
+      --border-focus: rgba(229, 169, 60, 0.45);
       --radius-outer: 16px;
       --radius-inner: 10px;
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    html, body {
+    html {
+      background: var(--bg);
+      color: var(--fg);
+      scroll-behavior: smooth;
+      scroll-padding-top: 96px;
+    }
+
+    body {
       background: var(--bg);
       color: var(--fg);
       margin: 0;
       padding: 0;
-      font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
       font-size: 16px;
       line-height: 1.6;
       -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
     }
 
     * {
       box-sizing: border-box;
     }
 
+    section[id] {
+      scroll-margin-top: 96px;
+    }
+
     a {
       color: var(--fg);
       text-decoration: none;
-      transition: opacity 0.15s ease-out;
+      transition: opacity 0.15s var(--ease-out), transform 0.15s var(--ease-out);
     }
 
     a:hover {
-      opacity: 0.85;
+      opacity: 0.9;
+    }
+
+    a:focus-visible,
+    button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
     }
 
     .container {
@@ -60,9 +87,9 @@
       position: sticky;
       top: 0;
       z-index: 50;
-      background: rgba(11, 13, 16, 0.85);
-      backdrop-filter: blur(12px);
-      padding: 16px 0;
+      background: rgba(11, 13, 16, 0.88);
+      backdrop-filter: blur(14px);
+      padding: 14px 0;
     }
 
     .topbar-content {
@@ -79,7 +106,8 @@
       letter-spacing: -0.02em;
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
+      white-space: nowrap;
     }
 
     .brand-tag {
@@ -88,10 +116,11 @@
       font-size: 0.72rem;
       letter-spacing: 0.08em;
       text-transform: uppercase;
+      font-variant-numeric: tabular-nums;
       color: var(--accent);
-      background: rgba(229, 169, 60, 0.12);
-      padding: 2px 8px;
-      border-radius: 4px;
+      background: rgba(229, 169, 60, 0.14);
+      padding: 3px 8px;
+      border-radius: 6px;
     }
 
     .nav-links {
@@ -100,30 +129,33 @@
       gap: 24px;
       font-size: 0.9rem;
       font-weight: 500;
-      color: var(--fg-muted);
     }
 
     .nav-links a {
       color: var(--fg-muted);
+      padding: 4px 0;
     }
 
     .nav-links a:hover {
       color: var(--fg);
+      opacity: 1;
     }
 
-    /* Primary & Secondary Buttons */
+    /* Buttons */
     .btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      gap: 8px;
       font-family: 'DM Sans', sans-serif;
       font-weight: 600;
       font-size: 0.92rem;
       padding: 10px 18px;
       border-radius: var(--radius-inner);
       cursor: pointer;
-      border: none;
-      transition: transform 0.1s ease-out, opacity 0.15s ease-out;
+      border: 1px solid transparent;
+      white-space: nowrap;
+      transition: transform 0.12s var(--ease-out), opacity 0.15s var(--ease-out);
     }
 
     .btn:active {
@@ -143,7 +175,7 @@
     .btn-secondary {
       background: var(--surface-elevated);
       color: var(--fg);
-      border: 1px solid var(--border-subtle);
+      border-color: var(--border-subtle);
     }
 
     .btn-secondary:hover {
@@ -151,25 +183,42 @@
       opacity: 1;
     }
 
+    /* Entrance & Scroll Reveal Choreography */
+    .reveal {
+      opacity: 0;
+      transform: translateY(18px);
+      transition: opacity 0.6s var(--ease-out), transform 0.6s var(--ease-out);
+    }
+
+    .reveal.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .delay-1 { transition-delay: 60ms; }
+    .delay-2 { transition-delay: 120ms; }
+    .delay-3 { transition-delay: 180ms; }
+
     /* Hero Section */
     .hero-section {
-      padding: 48px 0 64px 0;
+      padding: 36px 0 64px 0;
     }
 
     .hero-split {
       display: grid;
-      grid-template-columns: 1.15fr 0.85fr;
-      gap: 32px;
+      grid-template-columns: 1.08fr 0.92fr;
+      gap: 24px;
       align-items: stretch;
     }
 
     .hero-text {
       background: var(--surface);
-      padding: 48px;
+      border: 1px solid var(--border-subtle);
+      padding: 44px;
       border-radius: var(--radius-outer);
       display: flex;
       flex-direction: column;
-      justify-content: center;
+      justify-content: space-between;
     }
 
     .eyebrow {
@@ -178,48 +227,114 @@
       font-weight: 700;
       letter-spacing: 0.08em;
       text-transform: uppercase;
+      font-variant-numeric: tabular-nums;
       color: var(--accent);
-      margin-bottom: 12px;
+      margin-bottom: 14px;
     }
 
     h1 {
       font-family: 'Space Grotesk', sans-serif;
       font-weight: 700;
-      font-size: 2.6rem;
-      line-height: 0.98;
+      font-size: clamp(2rem, 3.4vw, 2.75rem);
+      line-height: 1.02;
       letter-spacing: -0.035em;
       text-wrap: balance;
-      margin: 0 0 20px 0;
+      margin: 0 0 18px 0;
       color: var(--fg);
     }
 
     .lead-copy {
       color: var(--fg-muted);
-      font-size: 1.05rem;
-      line-height: 1.6;
-      max-width: 65ch;
-      margin: 0 0 32px 0;
+      font-size: 1.04rem;
+      line-height: 1.62;
+      max-width: 62ch;
+      text-wrap: pretty;
+      margin: 0 0 28px 0;
     }
 
     .hero-ctas {
       display: flex;
       flex-wrap: wrap;
       gap: 12px;
+      margin-bottom: 28px;
+    }
+
+    .hero-metrics-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      background: var(--bg-stage);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-inner);
+      padding: 14px 16px;
+    }
+
+    .hero-metric-val {
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700;
+      font-size: 1.15rem;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      color: var(--fg);
+    }
+
+    .hero-metric-lbl {
+      font-size: 0.76rem;
+      color: var(--fg-muted);
+      line-height: 1.3;
     }
 
     .hero-visual {
       background: var(--surface);
+      border: 1px solid var(--border-subtle);
       border-radius: var(--radius-outer);
-      overflow: hidden;
+      padding: 16px;
       display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
     }
 
-    .hero-visual img {
+    .hero-stage {
+      background: var(--bg-stage);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-inner);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: 1;
+      cursor: zoom-in;
+    }
+
+    .hero-stage img {
       width: 100%;
-      height: 100%;
-      object-fit: cover;
+      height: auto;
+      max-height: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: contain;
       display: block;
-      border-radius: var(--radius-outer);
+    }
+
+    .hero-telemetry {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: var(--bg-stage);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-inner);
+      padding: 10px 14px;
+      font-size: 0.8rem;
+      color: var(--fg-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .telemetry-status {
+      color: var(--accent-green);
+      font-weight: 700;
+      letter-spacing: 0.04em;
     }
 
     /* Section Headings */
@@ -230,17 +345,18 @@
     h2 {
       font-family: 'Space Grotesk', sans-serif;
       font-weight: 700;
-      font-size: 1.85rem;
+      font-size: clamp(1.55rem, 2.4vw, 2rem);
       letter-spacing: -0.03em;
-      line-height: 1.05;
+      line-height: 1.08;
       text-wrap: balance;
       margin: 0 0 8px 0;
     }
 
     .section-subtitle {
       color: var(--fg-muted);
-      font-size: 0.95rem;
+      font-size: 0.96rem;
       max-width: 65ch;
+      text-wrap: pretty;
       margin: 0;
     }
 
@@ -257,26 +373,29 @@
 
     .bento-card {
       background: var(--surface);
+      border: 1px solid var(--border-subtle);
       border-radius: var(--radius-outer);
       padding: 32px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
+      gap: 20px;
     }
 
     .bento-featured {
       grid-column: span 2;
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: 1.05fr 0.95fr;
       gap: 32px;
       align-items: center;
+      background: var(--surface-elevated);
     }
 
     .bento-icon-title {
       display: flex;
       align-items: center;
       gap: 16px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
 
     .bento-logo {
@@ -284,65 +403,72 @@
       height: 56px;
       border-radius: var(--radius-inner);
       object-fit: contain;
-      background: var(--surface-elevated);
-      padding: 4px;
+      background: var(--bg-stage);
+      border: 1px solid var(--border-subtle);
+      padding: 6px;
+      flex-shrink: 0;
     }
 
     h3 {
       font-family: 'Space Grotesk', sans-serif;
       font-weight: 700;
-      font-size: 1.35rem;
+      font-size: 1.32rem;
       letter-spacing: -0.02em;
       margin: 0;
     }
 
     .bento-meta {
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       color: var(--accent-cyan);
       font-family: 'DM Sans', sans-serif;
       font-weight: 700;
-      letter-spacing: 0.05em;
+      letter-spacing: 0.06em;
       text-transform: uppercase;
+      font-variant-numeric: tabular-nums;
+      margin-bottom: 2px;
     }
 
     .bento-desc {
       color: var(--fg-muted);
-      font-size: 0.92rem;
+      font-size: 0.93rem;
       line-height: 1.6;
-      margin-bottom: 24px;
+      text-wrap: pretty;
+      margin: 0 0 18px 0;
     }
 
     .feature-list {
       list-style: none;
       padding: 0;
-      margin: 0 0 24px 0;
+      margin: 0;
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      font-size: 0.88rem;
+      gap: 10px;
+      font-size: 0.89rem;
       color: var(--fg);
     }
 
     .feature-list li {
       display: flex;
       align-items: flex-start;
-      gap: 8px;
+      gap: 10px;
     }
 
     .feature-list li::before {
-      content: "✦";
+      content: "◆";
       color: var(--accent);
-      font-size: 0.75rem;
-      line-height: 1.6;
+      font-size: 0.7rem;
+      line-height: 1.8;
+      flex-shrink: 0;
     }
 
     .card-actions {
       display: flex;
       flex-wrap: wrap;
       gap: 10px;
+      margin-top: auto;
     }
 
-    /* Gallery Section */
+    /* Gallery Section — Zero-Crop Architectural Layout */
     .gallery-section {
       padding: 32px 0 64px 0;
     }
@@ -355,37 +481,88 @@
 
     .gallery-card {
       background: var(--surface);
+      border: 1px solid var(--border-subtle);
       border-radius: var(--radius-outer);
-      overflow: hidden;
+      padding: 16px;
       display: flex;
       flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
     }
 
-    .gallery-card img {
+    .gallery-card-wide {
+      grid-column: span 2;
+    }
+
+    .gallery-stage {
+      background: var(--bg-stage);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-inner);
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      cursor: zoom-in;
+      position: relative;
+    }
+
+    .gallery-stage img {
       width: 100%;
       height: auto;
+      max-height: 420px;
+      object-fit: contain;
       display: block;
-      aspect-ratio: 16 / 9;
-      object-fit: cover;
+      border-radius: 6px;
+      transition: transform 0.25s var(--ease-out);
+    }
+
+    .gallery-stage:hover img {
+      transform: scale(1.015);
+    }
+
+    .pixelated-img {
+      image-rendering: pixelated;
     }
 
     .gallery-card-body {
-      padding: 20px 24px;
+      padding: 4px 8px 6px 8px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
     }
 
     .gallery-caption-title {
       font-family: 'Space Grotesk', sans-serif;
       font-weight: 700;
-      font-size: 1.05rem;
+      font-size: 1.06rem;
       letter-spacing: -0.02em;
       margin: 0 0 4px 0;
     }
 
     .gallery-caption-desc {
       color: var(--fg-muted);
-      font-size: 0.85rem;
+      font-size: 0.86rem;
       margin: 0;
       line-height: 1.5;
+      max-width: 68ch;
+    }
+
+    .gallery-res-tag {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.73rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      font-variant-numeric: tabular-nums;
+      color: var(--fg-muted);
+      background: var(--bg-stage);
+      border: 1px solid var(--border-subtle);
+      padding: 4px 10px;
+      border-radius: 6px;
+      white-space: nowrap;
     }
 
     /* Profiles Comparison */
@@ -396,13 +573,14 @@
     .profiles-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 20px;
+      gap: 24px;
     }
 
     .profile-card {
       background: var(--surface);
+      border: 1px solid var(--border-subtle);
       border-radius: var(--radius-outer);
-      padding: 24px;
+      padding: 28px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -410,7 +588,7 @@
 
     .profile-card.active-profile {
       background: var(--surface-elevated);
-      outline: 2px solid var(--accent);
+      border: 2px solid var(--accent);
     }
 
     .profile-badge {
@@ -419,20 +597,20 @@
       font-weight: 700;
       letter-spacing: 0.08em;
       text-transform: uppercase;
-      padding: 2px 8px;
-      border-radius: 4px;
+      padding: 3px 9px;
+      border-radius: 6px;
       display: inline-block;
-      margin-bottom: 12px;
+      margin-bottom: 14px;
       width: fit-content;
     }
 
-    .badge-potato { background: rgba(155, 163, 176, 0.15); color: var(--fg-muted); }
-    .badge-balanced { background: rgba(229, 169, 60, 0.2); color: var(--accent); }
+    .badge-potato { background: rgba(155, 163, 176, 0.14); color: var(--fg-muted); }
+    .badge-balanced { background: rgba(229, 169, 60, 0.18); color: var(--accent); }
     .badge-cinematic { background: rgba(56, 189, 248, 0.15); color: var(--accent-cyan); }
 
     .profile-latency {
       font-family: 'Space Grotesk', sans-serif;
-      font-size: 1.7rem;
+      font-size: 1.85rem;
       font-weight: 700;
       letter-spacing: -0.03em;
       font-variant-numeric: tabular-nums;
@@ -441,13 +619,17 @@
 
     .profile-specs {
       list-style: none;
-      padding: 0;
+      padding: 14px 0 0 0;
       margin: 16px 0 0 0;
       display: flex;
       flex-direction: column;
       gap: 8px;
-      font-size: 0.84rem;
+      font-size: 0.86rem;
       color: var(--fg-muted);
+      background: var(--bg-stage);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-inner);
+      padding: 14px 16px;
     }
 
     /* Checksums & Terminal Section */
@@ -457,34 +639,48 @@
 
     .checksum-box {
       background: var(--surface);
+      border: 1px solid var(--border-subtle);
       border-radius: var(--radius-outer);
       padding: 32px;
     }
 
     .checksum-header {
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       justify-content: space-between;
       margin-bottom: 20px;
       flex-wrap: wrap;
-      gap: 12px;
-    }
-
-    .checksum-title-group h3 {
-      margin: 0 0 4px 0;
+      gap: 16px;
     }
 
     .checksum-pre {
-      background: #07090C;
+      background: var(--bg-stage);
+      border: 1px solid var(--border-subtle);
       border-radius: var(--radius-inner);
       padding: 20px;
       font-family: 'IBM Plex Mono', monospace;
-      font-size: 0.85rem;
-      line-height: 1.6;
+      font-size: 0.84rem;
+      line-height: 1.65;
       color: #CAD5E2;
       overflow-x: auto;
       margin: 0;
       font-variant-numeric: tabular-nums;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-subtle) var(--bg-stage);
+    }
+
+    .checksum-pre::-webkit-scrollbar {
+      height: 8px;
+    }
+
+    .checksum-pre::-webkit-scrollbar-track {
+      background: var(--bg-stage);
+      border-radius: 4px;
+    }
+
+    .checksum-pre::-webkit-scrollbar-thumb {
+      background: var(--border-subtle);
+      border-radius: 4px;
     }
 
     .checksum-hash {
@@ -496,11 +692,51 @@
       font-weight: 500;
     }
 
+    /* Lightbox Modal */
+    .lightbox-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(7, 9, 12, 0.92);
+      backdrop-filter: blur(10px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s var(--ease-out);
+    }
+
+    .lightbox-overlay.is-open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .lightbox-content {
+      max-width: 94vw;
+      max-height: 82vh;
+      border-radius: var(--radius-inner);
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-stage);
+      object-fit: contain;
+    }
+
+    .lightbox-bar {
+      margin-top: 14px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      color: var(--fg);
+      font-size: 0.9rem;
+    }
+
     /* Footer */
     footer {
       background: var(--surface);
       padding: 40px 0;
-      font-size: 0.85rem;
+      font-size: 0.86rem;
       color: var(--fg-muted);
     }
 
@@ -514,6 +750,7 @@
 
     .footer-links {
       display: flex;
+      flex-wrap: wrap;
       gap: 20px;
     }
 
@@ -525,7 +762,7 @@
       color: var(--fg);
     }
 
-    @media (max-width: 900px) {
+    @media (max-width: 960px) {
       .hero-split {
         grid-template-columns: 1fr;
       }
@@ -539,11 +776,46 @@
       .gallery-grid {
         grid-template-columns: 1fr;
       }
+      .gallery-card-wide {
+        grid-column: span 1;
+      }
       .profiles-grid {
         grid-template-columns: 1fr;
       }
       .nav-links {
         display: none;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .container {
+        padding: 0 16px;
+      }
+      .topbar-content {
+        gap: 8px;
+      }
+      .brand-title {
+        font-size: 0.92rem;
+      }
+      .topbar .btn {
+        padding: 8px 12px;
+        font-size: 0.8rem;
+      }
+      .hero-text {
+        padding: 24px;
+      }
+      .hero-metrics-strip {
+        grid-template-columns: 1fr;
+      }
+      .bento-card {
+        padding: 22px;
+      }
+      .checksum-box {
+        padding: 20px;
+      }
+      .checksum-pre {
+        padding: 14px;
+        font-size: 0.75rem;
       }
     }
 
@@ -553,6 +825,10 @@
         animation-iteration-count: 1 !important;
         transition-duration: 0.01ms !important;
         scroll-behavior: auto !important;
+      }
+      .reveal {
+        opacity: 1 !important;
+        transform: none !important;
       }
       .btn:active {
         transform: none !important;
@@ -569,14 +845,14 @@
         <span>MINECRAFT STUDIO</span>
         <span class="brand-tag">v2.2.0 LTS</span>
       </div>
-      <nav class="nav-links">
+      <nav class="nav-links" aria-label="Sezioni pagina">
         <a href="#architettura">Architettura</a>
         <a href="#visual-qa">Visual QA</a>
         <a href="#profili">Profili GPU</a>
         <a href="#sha256">SHA-256</a>
       </nav>
       <a href="https://github.com/t0mm4s0m4tte/minecraft-studio/releases/download/v2.2.0/Minecraft-Studio-Triptych-2.2.0.mrpack" class="btn btn-primary">
-        Scarica Bundle .mrpack (v2.2.0)
+        Scarica .mrpack (v2.2.0)
       </a>
     </div>
   </header>
@@ -585,23 +861,47 @@
     <!-- Hero Section -->
     <section class="hero-section">
       <div class="container hero-split">
-        <div class="hero-text">
-          <div class="eyebrow">Gold Master Release // Minecraft 1.21.1</div>
-          <h1>Il Trittico Grafico LabPBR 1.3 per Minecraft 1.21.1.</h1>
-          <p class="lead-copy">
-            1.620 asset 32x validati al pixel, illuminazione dinamica zero-allocation per Fabric & NeoForge e pipeline Iris Deferred da 3.8 ms a 1440p.
-          </p>
-          <div class="hero-ctas">
-            <a href="https://github.com/t0mm4s0m4tte/minecraft-studio/releases/download/v2.2.0/Minecraft-Studio-Triptych-2.2.0.mrpack" class="btn btn-primary">
-              Scarica Bundle 1-Click .mrpack
-            </a>
-            <a href="https://github.com/t0mm4s0m4tte/minecraft-studio/releases/tag/v2.2.0" class="btn btn-secondary">
-              Vedi Release GitHub v2.2.0
-            </a>
+        <div class="hero-text reveal is-visible">
+          <div>
+            <div class="eyebrow">Gold Master Release // Minecraft 1.21.1</div>
+            <h1>Il Trittico Grafico LabPBR 1.3 per Minecraft 1.21.1.</h1>
+            <p class="lead-copy">
+              1.620 asset 32x validati al pixel, illuminazione dinamica zero-allocation per Fabric &amp; NeoForge e pipeline Iris Deferred da 3.8 ms a 1440p.
+            </p>
+            <div class="hero-ctas">
+              <a href="https://github.com/t0mm4s0m4tte/minecraft-studio/releases/download/v2.2.0/Minecraft-Studio-Triptych-2.2.0.mrpack" class="btn btn-primary">
+                Scarica Bundle 1-Click .mrpack
+              </a>
+              <a href="https://github.com/t0mm4s0m4tte/minecraft-studio/releases/tag/v2.2.0" class="btn btn-secondary">
+                Vedi Release GitHub v2.2.0
+              </a>
+            </div>
+          </div>
+          <div class="hero-metrics-strip">
+            <div>
+              <div class="hero-metric-val">1.620 Set</div>
+              <div class="hero-metric-lbl">4.860 PNG LabPBR 1.3</div>
+            </div>
+            <div>
+              <div class="hero-metric-val">&le; 3.8 ms</div>
+              <div class="hero-metric-lbl">Target GPU 1440p Balanced</div>
+            </div>
+            <div>
+              <div class="hero-metric-val">0 Alloc/Frame</div>
+              <div class="hero-metric-lbl">LUT Euclidea Java 21</div>
+            </div>
           </div>
         </div>
-        <div class="hero-visual">
-          <img src="branding/minecraft_studio_hero_banner.png" alt="Minecraft Studio Banner LabPBR 1.3">
+
+        <div class="hero-visual reveal is-visible delay-1">
+          <div class="hero-stage" data-lightbox="branding/minecraft_studio_hero_banner.png" data-caption="Minecraft Studio v2.2.0 LTS — Render 1600×900 LabPBR 1.3 + Luminary Shaders">
+            <img src="branding/minecraft_studio_hero_banner.png" alt="Minecraft Studio Banner LabPBR 1.3" width="1600" height="900">
+          </div>
+          <div class="hero-telemetry">
+            <span>Pipeline: <strong>Iris #version 330 compatibility</strong></span>
+            <span>Formato: <strong>LabPBR 1.3 Strict</strong></span>
+            <span class="telemetry-status">● QA GATE: PASS (15/15)</span>
+          </div>
         </div>
       </div>
     </section>
@@ -609,7 +909,7 @@
     <!-- Bento Modules -->
     <section id="architettura" class="bento-section">
       <div class="container">
-        <div class="section-header">
+        <div class="section-header reveal">
           <div class="eyebrow">I Tre Moduli Sinergici</div>
           <h2>Architettura Software Tripartita</h2>
           <p class="section-subtitle">
@@ -619,10 +919,10 @@
 
         <div class="bento-grid">
           <!-- Featured: Luminary Shaders -->
-          <div class="bento-card bento-featured">
+          <div class="bento-card bento-featured reveal">
             <div>
               <div class="bento-icon-title">
-                <img src="branding/luminary_shaders_logo_512.png" alt="Luminary Shaders" class="bento-logo">
+                <img src="branding/luminary_shaders_logo_512.png" alt="Luminary Shaders" class="bento-logo" width="56" height="56">
                 <div>
                   <div class="bento-meta">Shader Pack // Iris / Oculus</div>
                   <h3>Luminary Shaders v2.2.0</h3>
@@ -640,7 +940,7 @@
             <div>
               <ul class="feature-list">
                 <li>Absolute World-Space Foliage Waving sincronizzato al fotogramma con lo shadow pass.</li>
-                <li>View-Invariant Hand & Entity IBL isolato dal rollio della telecamera.</li>
+                <li>View-Invariant Hand &amp; Entity IBL isolato dal rollio della telecamera.</li>
                 <li>8-Tap Screen Cavity Ambient Occlusion per profondità e micro-rilievi.</li>
                 <li>Target rigoroso frame time &le; 3.8 ms su profilo Balanced a 1440p.</li>
               </ul>
@@ -648,17 +948,17 @@
           </div>
 
           <!-- Aetheria LabPBR -->
-          <div class="bento-card">
+          <div class="bento-card reveal delay-1">
             <div>
               <div class="bento-icon-title">
-                <img src="branding/aetheria_labpbr_logo_512.png" alt="Aetheria LabPBR" class="bento-logo">
+                <img src="branding/aetheria_labpbr_logo_512.png" alt="Aetheria LabPBR" class="bento-logo" width="56" height="56">
                 <div>
                   <div class="bento-meta">Resource Pack // 32x LabPBR 1.3</div>
                   <h3>Aetheria LabPBR 32x v2.2.0</h3>
                 </div>
               </div>
               <p class="bento-desc">
-                1.620 set di texture per blocco (4.860 PNG) con canali rigorosi LabPBR 1.3: normali tangenti, occlusione ambientale, altezze POM, rugosità, F0 e scattering sub-superficiale.
+                1.620 set di texture per blocco e item (4.860 PNG) con canali rigorosi LabPBR 1.3: normali tangenti, occlusione ambientale, altezze POM, rugosità, F0 e scattering sub-superficiale.
               </p>
               <ul class="feature-list">
                 <li>100% copertura Minecraft 1.21.1 incluse tutte le varianti Trial Chambers.</li>
@@ -674,10 +974,10 @@
           </div>
 
           <!-- Ambient Luminescence -->
-          <div class="bento-card">
+          <div class="bento-card reveal delay-2">
             <div>
               <div class="bento-icon-title">
-                <img src="branding/ambient_luminescence_logo_512.png" alt="Ambient Luminescence" class="bento-logo">
+                <img src="branding/ambient_luminescence_logo_512.png" alt="Ambient Luminescence" class="bento-logo" width="56" height="56">
                 <div>
                   <div class="bento-meta">Mod Luce Dinamica // Java 21</div>
                   <h3>Ambient Luminescence v2.2.0</h3>
@@ -705,47 +1005,71 @@
       </div>
     </section>
 
-    <!-- Visual QA Gallery -->
+    <!-- Visual QA Gallery — Full Non-Cropped Inspection Plates -->
     <section id="visual-qa" class="gallery-section">
       <div class="container">
-        <div class="section-header">
-          <div class="eyebrow">Validazione Visiva & Risoluzione</div>
-          <h2>Visual QA & Risultati di Rendering</h2>
+        <div class="section-header reveal">
+          <div class="eyebrow">Validazione Visiva &amp; Risoluzione</div>
+          <h2>Visual QA &amp; Tavole di Certificazione</h2>
           <p class="section-subtitle">
-            Campionamenti diretti dai test di regressione ottica eseguiti sulla suite di certificazione Gold Master.
+            Tavole diagnostiche integrali senza ritaglio generate dalla suite di validazione Gold Master. Clicca su qualsiasi tavola per ispezionarla a risoluzione piena.
           </p>
         </div>
 
         <div class="gallery-grid">
-          <div class="gallery-card">
-            <img src="branding/aetheria_32x_showcase_grid.png" alt="Aetheria 32x Showcase Grid">
+          <!-- Wide Plate 1: 1600x480 -->
+          <div class="gallery-card gallery-card-wide reveal">
+            <div class="gallery-stage" data-lightbox="branding/aetheria_32x_showcase_grid.png" data-caption="Griglia Campionaria Aetheria 32x (1600×480)">
+              <img src="branding/aetheria_32x_showcase_grid.png" alt="Aetheria 32x Showcase Grid" width="1600" height="480">
+            </div>
             <div class="gallery-card-body">
-              <div class="gallery-caption-title">Griglia Campionaria Aetheria 32x</div>
-              <p class="gallery-caption-desc">Confronto albedo e resa in-game di minerali, rocce sedimentarie e metalli cesellati.</p>
+              <div>
+                <div class="gallery-caption-title">Griglia Campionaria Aetheria 32x</div>
+                <p class="gallery-caption-desc">Confronto integrale a 4 colonne tra Stone Bricks, Deepslate Diamond, Chiseled Copper e Trial Spawner con normali e rilievo POM.</p>
+              </div>
+              <span class="gallery-res-tag">1600 × 480 PX // clicca per zoom</span>
             </div>
           </div>
 
-          <div class="gallery-card">
-            <img src="branding/labpbr_channel_breakdown.png" alt="LabPBR Channel Breakdown">
+          <!-- Wide Plate 2: 1600x520 -->
+          <div class="gallery-card gallery-card-wide reveal">
+            <div class="gallery-stage" data-lightbox="branding/labpbr_channel_breakdown.png" data-caption="Scomposizione Canali LabPBR 1.3 (1600×520)">
+              <img src="branding/labpbr_channel_breakdown.png" alt="LabPBR Channel Breakdown" width="1600" height="520">
+            </div>
             <div class="gallery-card-body">
-              <div class="gallery-caption-title">Scomposizione Canali LabPBR 1.3</div>
-              <p class="gallery-caption-desc">Canale Albedo, mappa Normal/AO/Height (_n) e mappa Smoothness/F0/SSS/Emissive (_s).</p>
+              <div>
+                <div class="gallery-caption-title">Scomposizione Canali LabPBR 1.3</div>
+                <p class="gallery-caption-desc">Analisi delle 4 componenti fisiche: 1. Albedo (sRGB), 2. Normal XY (_n.rg), 3. POM Height (_n.a) e 4. Specular Smoothness/F0/Emissive (_s.rgba).</p>
+              </div>
+              <span class="gallery-res-tag">1600 × 520 PX // clicca per zoom</span>
             </div>
           </div>
 
-          <div class="gallery-card">
-            <img src="branding/contact_sheet_3x3.png" alt="Contact Sheet 3x3 Seamless">
+          <!-- 4:3 Plate 3: 640x480 -->
+          <div class="gallery-card reveal delay-1">
+            <div class="gallery-stage" data-lightbox="branding/contact_sheet_3x3.png" data-caption="Verifica Seamless 3x3 Blockstate (640×480)">
+              <img src="branding/contact_sheet_3x3.png" alt="Contact Sheet 3x3 Seamless" class="pixelated-img" width="640" height="480">
+            </div>
             <div class="gallery-card-body">
-              <div class="gallery-caption-title">Verifica Seamless 3x3 Blockstate</div>
-              <p class="gallery-caption-desc">Assenza totale di cuciture o artefatti di confine tra le celle contigue a 32 pixel.</p>
+              <div>
+                <div class="gallery-caption-title">Verifica Seamless 3x3 Blockstate</div>
+                <p class="gallery-caption-desc">Assenza totale di cuciture su stone, cobblestone, deepslate, oak_planks, tuff_bricks e copper_block a 32x.</p>
+              </div>
+              <span class="gallery-res-tag">640 × 480 PX</span>
             </div>
           </div>
 
-          <div class="gallery-card">
-            <img src="branding/contact_sheet_lit.png" alt="Contact Sheet Lit Shading">
+          <!-- 4:3 Plate 4: 448x348 -->
+          <div class="gallery-card reveal delay-2">
+            <div class="gallery-stage" data-lightbox="branding/contact_sheet_lit.png" data-caption="Interazione Fotometrica Differita (448×348)">
+              <img src="branding/contact_sheet_lit.png" alt="Contact Sheet Lit Shading" class="pixelated-img" width="448" height="348">
+            </div>
             <div class="gallery-card-body">
-              <div class="gallery-caption-title">Interazione Fotometrica Differita</div>
-              <p class="gallery-caption-desc">Risposta delle superfici microfaccettate illuminate dalla pipeline Luminary GGX.</p>
+              <div>
+                <div class="gallery-caption-title">Interazione Fotometrica Differita</div>
+                <p class="gallery-caption-desc">Simulazione di risposta direzionale GGX + rilievo normali sui 6 materiali di riferimento.</p>
+              </div>
+              <span class="gallery-res-tag">448 × 348 PX</span>
             </div>
           </div>
         </div>
@@ -755,8 +1079,8 @@
     <!-- GPU Profiles -->
     <section id="profili" class="profiles-section">
       <div class="container">
-        <div class="section-header">
-          <div class="eyebrow">Benchmark & Scalabilità</div>
+        <div class="section-header reveal">
+          <div class="eyebrow">Benchmark &amp; Scalabilità</div>
           <h2>Profili Prestazionali Luminary</h2>
           <p class="section-subtitle">
             Ottimizzato sia per schede grafiche integrate che per configurazioni desktop da gioco competitive.
@@ -765,7 +1089,7 @@
 
         <div class="profiles-grid">
           <!-- Potato -->
-          <div class="profile-card">
+          <div class="profile-card reveal">
             <div>
               <span class="profile-badge badge-potato">GPU Integrate</span>
               <div class="profile-latency">&lt; 1.2 ms</div>
@@ -773,42 +1097,42 @@
               <p class="bento-desc">Massime prestazioni per laptop e APU senza rinunciare a tonemapping e riflessioni base.</p>
             </div>
             <ul class="profile-specs">
-              <li>Shadows: 1024x buffer semplificato</li>
-              <li>Water: Rifrazione standard</li>
+              <li>Shadows: Fast Sky/Block Lightmap</li>
+              <li>Water: Rifrazione analitica leggera</li>
               <li>POM: Disattivato</li>
               <li>Cavity AO: Off</li>
             </ul>
           </div>
 
           <!-- Balanced (Default) -->
-          <div class="profile-card active-profile">
+          <div class="profile-card active-profile reveal delay-1">
             <div>
               <span class="profile-badge badge-balanced">Predefinito // Consigliato</span>
               <div class="profile-latency">&le; 3.8 ms</div>
               <h3>Profilo Balanced</h3>
-              <p class="bento-desc">Punto di equilibrio perfetto per monitor 144Hz/240Hz a 1080p e 1440p con PBR completo.</p>
+              <p class="bento-desc">Punto di equilibrio calibrato per monitor 144Hz/240Hz a 1080p e 1440p con PBR completo.</p>
             </div>
             <ul class="profile-specs">
               <li>Shadows: 2048x con World Foliage Sync</li>
               <li>Water: Beer-Lambert + Caustiche solari</li>
               <li>POM: 10-Step Adaptive Raymarching</li>
-              <li>Cavity AO: 8-Tap lineare attivo</li>
+              <li>Cavity AO: 4/8-Tap lineare attivo</li>
             </ul>
           </div>
 
           <!-- Cinematic -->
-          <div class="profile-card">
+          <div class="profile-card reveal delay-2">
             <div>
               <span class="profile-badge badge-cinematic">Massima Fedeltà</span>
               <div class="profile-latency">&le; 6.5 ms</div>
               <h3>Profilo Cinematic</h3>
-              <p class="bento-desc">Risoluzione estrema per screenshot, cinematografiche e display ad altissima risoluzione.</p>
+              <p class="bento-desc">Risoluzione estrema per screenshot, miniature YouTube e display ad altissima risoluzione.</p>
             </div>
             <ul class="profile-specs">
-              <li>Shadows: 4096x Soft Shadow filtering</li>
+              <li>Shadows: 4096x PCSS Soft Filtering</li>
               <li>SSR: 24-Step Energy-Conserving Trace</li>
-              <li>POM: 16-Step Parallax Occlusion</li>
-              <li>Atmosphere: Volumetric Godrays completi</li>
+              <li>POM: 16-Step Parallax + Self-Shadow</li>
+              <li>Cavity AO: 8-Tap Diagonal Depth Kernel</li>
             </ul>
           </div>
         </div>
@@ -818,14 +1142,14 @@
     <!-- Checksum Verification Box -->
     <section id="sha256" class="checksum-section">
       <div class="container">
-        <div class="checksum-box">
+        <div class="checksum-box reveal">
           <div class="checksum-header">
-            <div class="checksum-title-group">
-              <div class="eyebrow">Sicurezza & Autenticità</div>
-              <h3>Verifica Integrità SHA-256</h3>
-              <p class="section-subtitle">Confronta gli hash crittografici dei file scaricati con i checksum generati in pipeline:</p>
+            <div>
+              <div class="eyebrow">Sicurezza &amp; Autenticità</div>
+              <h2>Verifica Integrità SHA-256</h2>
+              <p class="section-subtitle">Confronta gli hash crittografici dei file scaricati con i checksum ufficiali della release v2.2.0:</p>
             </div>
-            <button id="copy-checksums-btn" class="btn btn-secondary">
+            <button id="copy-checksums-btn" type="button" class="btn btn-secondary">
               Copia SHA256SUMS
             </button>
           </div>
@@ -839,6 +1163,15 @@
     </section>
   </main>
 
+  <!-- Lightbox Overlay for Full-Res Visual QA Inspection -->
+  <div id="lightbox" class="lightbox-overlay" role="dialog" aria-modal="true" aria-label="Anteprima tavola a risoluzione piena">
+    <img id="lightbox-img" class="lightbox-content" src="branding/minecraft_studio_hero_banner.png" alt="Anteprima ingrandita">
+    <div class="lightbox-bar">
+      <span id="lightbox-caption">Tavola Tecnica</span>
+      <button id="lightbox-close" type="button" class="btn btn-secondary">Chiudi (ESC)</button>
+    </div>
+  </div>
+
   <footer>
     <div class="container footer-content">
       <div>
@@ -846,7 +1179,7 @@
       </div>
       <div class="footer-links">
         <a href="https://github.com/t0mm4s0m4tte/minecraft-studio">Repository GitHub</a>
-        <a href="https://github.com/t0mm4s0m4tte/minecraft-studio/releases/tag/v2.2.0">Note di Rilascio</a>
+        <a href="https://github.com/t0mm4s0m4tte/minecraft-studio/releases/tag/v2.2.0">Note di Rilascio v2.2.0</a>
         <a href="https://github.com/t0mm4s0m4tte/minecraft-studio/blob/master/LICENSE">Licenza MIT</a>
       </div>
     </div>
@@ -863,16 +1196,63 @@ b8c8b664e08fccabcbd67cdaef939d3fdfe3690588488d74bbfe889996ab0da5  Minecraft-Stud
     if (copyBtn) {
       copyBtn.addEventListener('click', function() {
         navigator.clipboard.writeText(checksumsRaw).then(function() {
-          const originalText = copyBtn.textContent;
           copyBtn.textContent = 'Copiato ✓';
           setTimeout(function() {
-            copyBtn.textContent = originalText;
+            copyBtn.textContent = 'Copia SHA256SUMS';
           }, 2000);
         }).catch(function() {
           copyBtn.textContent = 'Errore copia';
         });
       });
     }
+
+    // Viewport Scroll Reveal
+    const revealEls = document.querySelectorAll('.reveal:not(.is-visible)');
+    if ('IntersectionObserver' in window) {
+      const obs = new IntersectionObserver(function(entries) {
+        entries.forEach(function(entry) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            obs.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.12 });
+      revealEls.forEach(function(el) { obs.observe(el); });
+    } else {
+      revealEls.forEach(function(el) { el.classList.add('is-visible'); });
+    }
+
+    // Lightbox Inspector for Visual QA Plates
+    const lightbox = document.getElementById('lightbox');
+    const lightboxImg = document.getElementById('lightbox-img');
+    const lightboxCaption = document.getElementById('lightbox-caption');
+    const lightboxClose = document.getElementById('lightbox-close');
+
+    function closeLightbox() {
+      lightbox.classList.remove('is-open');
+    }
+
+    document.querySelectorAll('[data-lightbox]').forEach(function(trigger) {
+      trigger.addEventListener('click', function() {
+        const src = trigger.getAttribute('data-lightbox');
+        const cap = trigger.getAttribute('data-caption') || '';
+        lightboxImg.setAttribute('src', src);
+        lightboxCaption.textContent = cap;
+        lightbox.classList.add('is-open');
+      });
+    });
+
+    if (lightboxClose) {
+      lightboxClose.addEventListener('click', closeLightbox);
+    }
+    if (lightbox) {
+      lightbox.addEventListener('click', function(e) {
+        if (e.target === lightbox) closeLightbox();
+      });
+    }
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') closeLightbox();
+    });
   </script>
 </body>
 </html>

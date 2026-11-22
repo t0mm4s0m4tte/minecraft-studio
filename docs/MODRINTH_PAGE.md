@@ -66,13 +66,17 @@ The suite combines a multi-loader dynamic lighting engine, a complete 32x LabPBR
 
 ## Installation Guide
 
-1. Download the release artifacts from Modrinth / GitHub:
-   - `ambient_luminescence-fabric-2.2.0.jar` (or `neoforge`)
+- **Official Showcase Website**: [https://t0mm4s0m4tte.github.io/minecraft-studio/](https://t0mm4s0m4tte.github.io/minecraft-studio/)
+- **1-Click Modrinth/Prism Bundle**: [`Minecraft-Studio-Triptych-2.2.0.mrpack`](https://github.com/t0mm4s0m4tte/minecraft-studio/releases/download/v2.2.0/Minecraft-Studio-Triptych-2.2.0.mrpack)
+
+1. Download the release artifacts from Modrinth / [GitHub Release v2.2.0](https://github.com/t0mm4s0m4tte/minecraft-studio/releases/tag/v2.2.0):
+   - `Minecraft-Studio-Triptych-2.2.0.mrpack` (1-click install for Modrinth App & Prism Launcher)
+   - `ambient_luminescence-fabric-2.2.0.jar` (or `ambient_luminescence-neoforge-2.2.0.jar`)
    - `Aetheria-LabPBR-32x-2.2.0.zip`
    - `Luminary-Shaders-2.2.0.zip`
 2. Place `ambient_luminescence-*.jar` into your `.minecraft/mods/` directory.
-3. Place `Aetheria-LabPBR-32x-2.1.0.zip` into your `.minecraft/resourcepacks/` directory and enable it in **Options > Resource Packs**.
-4. Place `Luminary-Shaders-2.1.0.zip` into your `.minecraft/shaderpacks/` directory and select it in **Video Settings > Shader Packs**.
+3. Place `Aetheria-LabPBR-32x-2.2.0.zip` into your `.minecraft/resourcepacks/` directory and enable it in **Options > Resource Packs**.
+4. Place `Luminary-Shaders-2.2.0.zip` into your `.minecraft/shaderpacks/` directory and select it in **Video Settings > Shader Packs**.
 5. Enjoy completely harmonized LabPBR 1.3 materials with dynamic lights and fluid shaders!
 
 ---

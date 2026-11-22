@@ -41,7 +41,8 @@ Aetheria LabPBR 32x dà il massimo se abbinato agli altri due componenti del **T
 1. **[Luminary Shaders](https://github.com/t0mm4s0m4tte/minecraft-studio/blob/master/docs/publish/MODRINTH_LUMINARY_SHADERS.md)**: La pipeline shader progettata su misura per interpretare le altezze POM, la rugosità GGX e le proprietà metalliche di Aetheria senza clipping o sfarfallio.
 2. **[Ambient Luminescence](https://github.com/t0mm4s0m4tte/minecraft-studio/blob/master/docs/publish/MODRINTH_AMBIENT_LUMINESCENCE.md)**: Mod di illuminazione dinamica per torce ed entità che fa risaltare i riflessi LabPBR in tempo reale nelle caverne.
 
-Installazione rapida 1-click disponibile con **`Minecraft-Studio-Triptych-2.2.0.mrpack`** tramite la [GitHub Release v2.2.0](https://github.com/t0mm4s0m4tte/minecraft-studio/releases/tag/v2.2.0).
+Installazione rapida 1-click disponibile con **`Minecraft-Studio-Triptych-2.2.0.mrpack`** tramite la [GitHub Release v2.2.0](https://github.com/t0mm4s0m4tte/minecraft-studio/releases/tag/v2.2.0).  
+Vetrina interattiva con tavole Visual QA e scomposizione canali: [https://t0mm4s0m4tte.github.io/minecraft-studio/](https://t0mm4s0m4tte.github.io/minecraft-studio/).
 
 ---
 
