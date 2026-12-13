@@ -47,6 +47,10 @@
   .relight__frame canvas { opacity: 0; cursor: crosshair; touch-action: none; }
   .is-live .relight__frame canvas { opacity: 1; }
   .is-live .relight__frame img { visibility: hidden; }
+  /* atlases on their way: an amber line on the bottom edge, over the static plate */
+  .relight__frame[aria-busy="true"]::after { content: ""; position: absolute; left: 0; bottom: 0; width: 100%; height: 3px; background: var(--p-accent); transform-origin: left; animation: relight-load 1s ease-in-out infinite alternate; }
+  @keyframes relight-load { from { transform: scaleX(.1); } }
+  @media (prefers-reduced-motion: reduce) { .relight__frame[aria-busy="true"]::after { animation: none; } }
   .strip { display: grid; grid-template-columns: repeat(3, 1fr); border: var(--crease); border-top: 0; }
   .cue { min-height: 56px; border: 0; border-radius: 0; background: transparent; color: var(--p-ink);
          font: 500 var(--t-body)/1 var(--font-text); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2);
@@ -80,9 +84,11 @@
 
   /* #faq: a native accordion. Not .faq: system.js forces those open */
   .faq-list > details { padding-block: var(--s-4); border-bottom: 1px solid var(--line); }
-  .faq-list summary { font: 500 var(--t-lead)/1.4 var(--font-text); cursor: pointer; padding-block: var(--s-2); }
+  .faq-list summary { font: 500 var(--t-lead)/1.4 var(--font-text); cursor: pointer; padding-block: var(--s-2); min-height: 44px; box-sizing: border-box; }
   .faq-list summary::marker { color: var(--p-accent); }
   .faq-list p { margin: var(--s-2) 0; max-width: 64ch; }
+  @media (prefers-reduced-motion: no-preference) { .faq-list details[open] > p { animation: faq-in .2s ease-out; } }
+  @keyframes faq-in { from { opacity: 0; transform: translateY(-4px); } }
 
   /* #install: the system requirements panel, then the .minecraft folder as it ends up */
   .reqs .rows__value { font-family: var(--font-mono); font-size: var(--t-small); text-align: right; }
@@ -134,7 +140,7 @@
     .tree li.dir { margin-top: 0; }
     .install-steps { gap: var(--s-2); }
     #light .stack-5 { gap: var(--s-4); }
-    .nav:not(.is-open) .nav__actions { display: none; }
+    .nav:not(.is-open) .nav__actions:has(+ .nav__toggle) { display: none; }
     .nav:not(.is-open) .nav__actions + .nav__toggle { margin-left: auto; }
   }
   @media (max-width: 379px) { .closing__cta .btn--xl { padding-inline: var(--s-5); font-size: var(--t-body); } }

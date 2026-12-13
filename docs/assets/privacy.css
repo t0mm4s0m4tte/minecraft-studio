@@ -1,12 +1,8 @@
-@font-face { font-family: "Epilogue"; src: url(fonts/epilogue-latin.woff2) format("woff2"); font-weight: 400 700; font-display: swap; }
-@font-face { font-family: "JetBrains Mono"; src: url(fonts/jetbrains-mono-latin.woff2) format("woff2"); font-weight: 400 500; font-display: swap; }
-:root {
-  --font-display: "Epilogue", system-ui, sans-serif;
-  --font-text: "Epilogue", system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-}
 .legal { padding-block: calc(var(--nav, 72px) + 64px) 96px; }
 .legal article { max-width: 68ch; display: grid; gap: 16px; }
 .legal h2 { margin-top: 32px; }
 .legal h3 { margin-top: 16px; }
 .legal hr { border: 0; border-top: 1px solid currentColor; opacity: .2; margin: 48px 0; }
+/* this nav has one link and no menu button: keep it on a phone, past system.css */
+header.nav .nav__actions.nav__actions { display: flex; margin-left: auto; }
+header.nav .nav__actions.nav__actions > a:not(.btn--primary) { display: inline-flex; align-items: center; min-height: 44px; }

@@ -163,9 +163,12 @@ void main(){
   function load() {
     if (loading) return;
     loading = true;
+    const frame = canvas.parentElement;
+    frame.setAttribute('aria-busy', 'true');
     ['albedo', 'normal', 'spec', 'height'].forEach((file, unit) => {
       const tex = gl.createTexture();
       const img = new Image();
+      img.onerror = () => frame.removeAttribute('aria-busy'); // the static <img> stays
       img.onload = () => {
         gl.activeTexture(gl.TEXTURE0 + unit);
         gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -174,7 +177,7 @@ void main(){
         for (const p of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, p, gl.NEAREST);
         for (const p of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, p, gl.CLAMP_TO_EDGE);
         gl.uniform1i(U(['uA', 'uN', 'uS', 'uH'][unit]), unit);
-        if (--pending === 0) { ready = true; root.classList.add('is-live'); if (last) render(...last); }
+        if (--pending === 0) { ready = true; frame.removeAttribute('aria-busy'); root.classList.add('is-live'); if (last) render(...last); }
       };
       img.src = `img/atlas-${file}.png`;
     });
