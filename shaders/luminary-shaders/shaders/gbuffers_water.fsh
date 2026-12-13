@@ -34,6 +34,7 @@ in vec2 vLmCoord;
 in vec3 vNormal;
 in vec3 vViewPos;
 in vec3 vWorldPos;
+flat in int vBlockId;
 
 /* RENDERTARGETS: 0,1,2 */
 layout(location = 0) out vec4 outColor;
@@ -86,6 +87,21 @@ void main() {
     }
 #endif
     vec3 light = max(lightmapToLinear(texture(lightmap, lm).rgb) + dynamicTorchLight, MIN_LIGHT);
+
+    // Vetro, ghiaccio, portali e altri traslucidi: niente onde, assorbimento o riva
+    if (vBlockId != 8) {
+        vec3 N = normalize(vNormal);
+        float NdotVg = abs(dot(N, normalize(-vViewPos)));
+        float F = 0.04 + 0.96 * pow(clamp(1.0 - NdotVg, 0.0, 1.0), 5.0);
+        vec3 reflection = hasSkylight
+            ? mix(vec3(0.012, 0.024, 0.055), vec3(0.30, 0.48, 0.80), dayFactor(sunHeight())) * vLmCoord.y
+            : dimensionFog();
+        vec3 body = linearAlbedo * light * (hasSkylight ? 1.2 : 1.0);
+        outColor = vec4(body + reflection * F, clamp(max(rawAlbedo.a, F), 0.0, 0.94));
+        outNormal = vec4(N * 0.5 + 0.5, 1.0);
+        outData = vec4(0.92, 0.0, 0.0, 0.0); // B != 64: composite non lo rifrange come acqua
+        return;
+    }
 
     // 1. Onde analitiche in World-Space (Zero UV atlas artifacts)
     vec3 worldPos = vWorldPos + cameraPosition;
