@@ -77,8 +77,6 @@
   .map p { margin: 0; color: var(--muted); }
 
   /* #light: the items on the dark ground, glow sized by light level */
-  .plate { margin: 0; overflow: clip; }
-  .plate img { display: block; width: 100%; height: auto; }
   .lights .rows__value { font-family: var(--font-mono); font-size: var(--t-small); color: var(--p-accent); font-variant-numeric: tabular-nums; }
   .lights > li { padding-block: var(--s-2); }
 
@@ -108,15 +106,15 @@
   .install-steps code { font-family: var(--font-mono); font-size: var(--t-small); color: var(--p-accent); overflow-wrap: anywhere; }
 
   /* these sections are as tall as their content, not one or two screens */
-  main > #spec, main > #parts, main > #faq, main > #install, footer.closing#contact { height: auto; min-height: 0; padding-block: clamp(3.5rem, 8vw, 6.5rem); }
+  main > #spec, main > #parts, main > #profiles, main > #textures, main > #light, main > #faq, main > #install, footer.closing#contact { height: auto; min-height: 0; padding-block: clamp(3.5rem, 8vw, 6.5rem); }
   main > #spec { padding-block: clamp(3rem, 7vw, 5rem); }
   main > section[id] { scroll-margin-top: 24px; } /* a menu jump leaves the heading clear of the fixed header */
-  main > :is(#spec, #parts, #faq, #install) > .wrap, footer.closing#contact > .wrap { height: auto; }
+  main > :is(#spec, #parts, #profiles, #textures, #light, #faq, #install) > .wrap, footer.closing#contact > .wrap { height: auto; }
   footer.closing#contact > .wrap { grid-template-rows: auto auto; }
 
   /* #textures: the three plates share a bottom line, however many lines the words take */
   #textures .grid > .map { display: flex; flex-direction: column; align-self: stretch; }
-  .map img { margin-top: auto; }
+  .map .zoom { margin-top: auto; }
 
   /* header menu: "Parts" is a button, and its diagrams are shown whole */
   button.nav__link { border: 0; background: none; font-family: inherit; cursor: pointer; }
@@ -133,9 +131,6 @@
   .strip--env > [role="group"] + [role="group"] { flex: 2 1 160px; }
   .strip--env .cue { flex: 1; min-width: 44px; min-height: 44px; font-size: var(--t-small); }
   .strip--env .cue[aria-pressed="true"] { background: var(--p-surface); color: var(--p-accent); box-shadow: inset 0 -2px 0 var(--p-accent); }
-  /* the extra row may make #profiles taller than one screen: grow, never overlap */
-  main > #profiles { height: auto; min-height: 100svh; }
-  main > #profiles > .wrap { height: auto; }
 
   @media (prefers-reduced-motion: no-preference) {
     /* torch light following the pointer across a part's card */
@@ -150,8 +145,43 @@
     .reveal > :nth-child(2) { transition-delay: 30ms; }
     .reveal > :nth-child(3) { transition-delay: 60ms; }
     .reveal > :nth-child(4) { transition-delay: 90ms; }
-    .reveal.is-in > .map { clip-path: inset(0 0 0 0); }
+    .reveal.is-in > .map { clip-path: inset(-4%); } /* room for the hover zoom */
     .reveal.is-in > li { opacity: 1; transform: none; }
+  }
+
+  /* pills and badges: centred on the letters, not on the font box. Epilogue's capitals sit .095em
+     above the middle of a line-height 1 box, so the pill pushes its content down by that much;
+     JetBrains Mono in the badges is already centred */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: .45em; line-height: 1; padding-block: .19em 0; }
+  .btn--xl.btn--wide { justify-content: space-between; }
+  .btn svg { flex: none; }
+  .badge { display: inline-flex; align-items: center; justify-content: center; height: auto; line-height: 1; padding: .28em .55em; }
+
+  /* #textures and #light: things that open in the lightbox */
+  .zoom { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
+  .zoom .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .light-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-2); align-content: start; }
+  .light-item { display: grid; justify-items: center; gap: var(--s-1); width: 100%; height: 100%; padding: 32px var(--s-1) var(--s-3); border: 0; background: none; color: var(--p-ink); font: 500 var(--t-small)/1.3 var(--font-text); cursor: zoom-in; --glow: 255, 178, 96;
+    background-image: radial-gradient(circle at 50% 64px, rgba(var(--glow), calc(.12 + var(--lv) * .02)) 24px, transparent calc(34px + var(--lv) * 2px)); }
+  .light-item.is-soul { --glow: 96, 214, 230; }
+  .light-item img { width: 64px; height: 64px; }
+  .light-item__level { font: 400 var(--t-label)/1 var(--font-mono); color: var(--p-muted); }
+  .lv-4 { --lv: 4; } .lv-8 { --lv: 8; } .lv-10 { --lv: 10; } .lv-12 { --lv: 12; } .lv-14 { --lv: 14; } .lv-15 { --lv: 15; }
+
+  .lightbox { padding: 0; border: var(--crease); background: var(--p-bg); color: var(--p-ink); max-width: 96vw; max-height: 96vh; }
+  .lightbox::backdrop { background: rgba(0, 0, 0, .82); }
+  .lightbox__body { display: grid; gap: var(--s-4); padding: var(--s-4); }
+  .lightbox img { justify-self: center; width: min(88vw, 960px); height: auto; max-height: calc(85vh - 120px); object-fit: contain; image-rendering: pixelated; }
+  .lightbox.is-item img { width: min(70vw, 384px); }
+  .lightbox__bar { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); }
+  .lightbox h2 { margin: 0; font-size: var(--t-card); }
+  .lightbox p { margin: var(--s-1) 0 0; color: var(--p-muted); font-size: var(--t-small); }
+  .lightbox__close { min-width: 64px; min-height: 44px; border: var(--crease); background: var(--p-surface); color: var(--p-ink); font: 500 var(--t-small)/1 var(--font-text); cursor: pointer; }
+
+  @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+    .zoom img, .light-item img { transition: transform 180ms ease-out; }
+    .zoom:hover img { transform: scale(1.02); }
+    .light-item:hover img { transform: scale(1.12); }
   }
 
   /* ---- breakpoints last, so they win over the rules above ---- */
@@ -175,6 +205,7 @@
   /* phone: sections a screen cannot hold take two (--hm), the rest trim to one */
   @media (max-width: 639px) {
     .hero--product .hero__stage { aspect-ratio: 4 / 3; }
+    .light-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .contents a { grid-template-columns: 48px minmax(0, 1fr); padding: var(--s-4); }
     .contents a > img { width: 48px; height: 48px; }
     #faq .t-lead { display: none; }
