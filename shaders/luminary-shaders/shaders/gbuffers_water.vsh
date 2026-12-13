@@ -7,6 +7,9 @@
 
 uniform mat4 gbufferModelViewInverse;
 
+attribute vec4 mc_Entity;
+
+flat out int vBlockId;
 out vec4 vColor;
 out vec2 vTexCoord;
 out vec2 vLmCoord;
@@ -15,6 +18,7 @@ out vec3 vViewPos;
 out vec3 vWorldPos;
 
 void main() {
+    vBlockId = int(mc_Entity.x + 0.5);
     vColor = gl_Color;
     vTexCoord = (gl_TextureMatrix[0] * gl_MultiTexCoord0).xy;
     vLmCoord = (gl_TextureMatrix[1] * gl_MultiTexCoord1).xy;

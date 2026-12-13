@@ -6,11 +6,12 @@
  * Parallax Occlusion Mapping (POM) 3D + POM Self-Shadowing,
  * Rain Wetness & Dynamic Puddles con Porosità LabPBR 1.3 (0..64),
  * Cook-Torrance GGX, Subsurface Scattering (B: 65..255),
- * Shadow Map non-lineare simmetrica 9-tap Poisson + shadowcolor0 per ombre colorate,
+ * Shadow Map non-lineare, Poisson 5-tap (9-tap con SHADOW_QUALITY 2) + shadowcolor0 per ombre colorate,
  * Environment IBL (riflessione emisferica cielo/suolo + sole riflesso su metalli e superfici bagnate).
  */
 
 #include "/lib/settings.glsl"
+#include "/lib/world.glsl"
 
 uniform sampler2D gtexture;     // Albedo sRGB
 uniform sampler2D normals;      // Normal map (_n: RG=Normal, B=AO, A=Height)
@@ -21,11 +22,9 @@ uniform sampler2D shadowtex1;   // Shadow Map solo opachi
 uniform sampler2D shadowcolor0; // Colore filtro traslucido (vetro colorato, acqua)
 
 uniform vec3 shadowLightPosition;
-uniform vec3 upPosition;
 uniform vec3 cameraPosition;
 uniform int heldBlockLightValue;
 uniform int heldBlockLightValue2;
-uniform int shadowMapResolution;
 uniform float wetness;
 uniform float rainStrength;
 uniform int isEyeInWater;
@@ -168,6 +167,8 @@ vec3 sampleColoredShadowMap(vec4 shadowPos, float NdotL) {
     float currentDepth = sp.z - bias;
 
     vec2 texelSize = vec2(1.0 / float(max(shadowMapResolution, 512)));
+#if SHADOW_QUALITY >= 2
+    const int SHADOW_TAPS = 9;
     const vec2 poissonDisk[9] = vec2[9](
         vec2( 0.0,   0.0),
         vec2(-0.75, -0.45),
@@ -179,9 +180,19 @@ vec3 sampleColoredShadowMap(vec4 shadowPos, float NdotL) {
         vec2( 0.15, -0.95),
         vec2(-0.15,  0.95)
     );
+#else
+    const int SHADOW_TAPS = 5;
+    const vec2 poissonDisk[5] = vec2[5](
+        vec2( 0.0,  0.0),
+        vec2(-0.7, -0.7),
+        vec2( 0.7, -0.7),
+        vec2(-0.7,  0.7),
+        vec2( 0.7,  0.7)
+    );
+#endif
 
     vec3 accumShadow = vec3(0.0);
-    for (int i = 0; i < 9; i++) {
+    for (int i = 0; i < SHADOW_TAPS; i++) {
         vec2 sampleUV = sp.xy + poissonDisk[i] * texelSize * 1.35;
         float depthAll = texture(shadowtex0, sampleUV).r;
         if (currentDepth <= depthAll) {
@@ -195,7 +206,7 @@ vec3 sampleColoredShadowMap(vec4 shadowPos, float NdotL) {
             }
         }
     }
-    return accumShadow / 9.0;
+    return accumShadow / float(SHADOW_TAPS);
 #else
     return vec3(1.0);
 #endif
@@ -217,6 +228,24 @@ float noise2D(vec2 p) {
     float c = hash2D(i + vec2(0.0, 1.0));
     float d = hash2D(i + vec2(1.0, 1.0));
     return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+
+// Voronoi F2-F1: vale 0 sul confine tra due placche di crosta lavica
+float lavaPlateEdge(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    float d1 = 8.0;
+    float d2 = 8.0;
+    for (int y = -1; y <= 1; y++) {
+        for (int x = -1; x <= 1; x++) {
+            vec2 g = vec2(float(x), float(y));
+            vec2 r = g + vec2(hash2D(i + g), hash2D(i + g + 17.3)) - f;
+            float d = dot(r, r);
+            if (d < d1) { d2 = d1; d1 = d; }
+            else if (d < d2) { d2 = d; }
+        }
+    }
+    return sqrt(d2) - sqrt(d1);
 }
 
 vec2 computeRainRipples(vec2 worldXZ, float time) {
@@ -277,7 +306,6 @@ void main() {
 
     if (normalSample.r > 0.004 || normalSample.g > 0.004) {
         vec2 normalXY = normalSample.xy * 2.0 - 1.0;
-        normalXY *= 1.35;
         float normalZ = sqrt(max(0.02, 1.0 - dot(normalXY, normalXY)));
         vec3 tNormal = normalize(vec3(normalXY, normalZ));
         N = normalize(tbn * tNormal);
@@ -406,18 +434,18 @@ void main() {
         vec3 toLight = handLightPos - vViewPos;
         float lightDist = length(toLight);
         vec3 L_dyn = toLight / max(lightDist, 0.001);
-        float radius = float(maxHeldLight) * 1.05;
+        float radius = float(maxHeldLight) * 1.25;
         float atten = clamp(1.0 - (lightDist / max(radius, 1.0)), 0.0, 1.0);
-        atten = smoothstep(0.0, 1.0, atten);
         float NdotL_dyn = mix(0.45, 1.0, max(dot(N, L_dyn), 0.0));
-        float dynIntensity = (float(maxHeldLight) / 15.0) * atten * atten;
+        float dynIntensity = (float(maxHeldLight) / 15.0) * pow(atten, 1.55);
         lm.x = max(lm.x, dynIntensity * 0.92);
-        dynamicTorchLight = vec3(1.35, 0.85, 0.42) * dynIntensity * NdotL_dyn * 0.95;
+        dynamicTorchLight = vec3(1.35, 0.85, 0.42) * dynIntensity * NdotL_dyn * 1.6;
     }
 #endif
 
-    vec3 totalLightMap = srgbToLinear(texture(lightmap, lm).rgb);
-    vec3 skyOnlyLight  = srgbToLinear(texture(lightmap, vec2(0.03125, lm.y)).rgb);
+    // Senza cielo (Nether/End) l'intera lightmap e' luce ambientale: nessuna componente celeste
+    vec3 totalLightMap = lightmapToLinear(texture(lightmap, lm).rgb);
+    vec3 skyOnlyLight  = hasSkylight ? lightmapToLinear(texture(lightmap, vec2(0.03125, lm.y)).rgb) : vec3(0.0);
     vec3 blockLight    = max(totalLightMap - skyOnlyLight, vec3(0.0));
 
     vec3 upDir = normalize(upPosition);
@@ -434,7 +462,7 @@ void main() {
     vec3 sssLight = vec3(0.0);
 
 #ifdef SHADOW_ENABLED
-    shadowColor = sampleColoredShadowMap(vShadowPos, max(NdotL, geomNdotL));
+    if (hasSkylight) shadowColor = sampleColoredShadowMap(vShadowPos, max(NdotL, geomNdotL));
 #endif
 
     shadowColor *= pomSelfShadow;
@@ -449,9 +477,11 @@ void main() {
         sssLight = foliageTint * (skyOnlyLight * 1.35 + blockLight * 0.8) * (wrapNdotL * 0.45 + forwardScatter) * sss * sssShadow;
     }
 
-    vec3 celestialIlluminance = mix(vec3(0.48, 0.52, 0.62), vec3(1.50, 1.45, 1.36), NdotL * shadowColor);
+    float sunH = sunHeight();
+    vec3 directColor = directLightColor(sunH);
+    vec3 celestialIlluminance = skyAmbientColor(sunH, dot(N, upDir) * 0.5 + 0.5) + directColor * NdotL * shadowColor;
     vec3 directSkyLight = skyOnlyLight * celestialIlluminance;
-    vec3 totalLight = directSkyLight + blockLight + dynamicTorchLight;
+    vec3 totalLight = max(directSkyLight + blockLight + dynamicTorchLight, minAmbientLight());
 
 #ifdef PBR_ENABLED
     float roughness = max(pow(1.0 - smoothness, 2.0), 0.02);
@@ -463,20 +493,22 @@ void main() {
         vec3 energyComp = vec3(1.0) + F0 * (roughness * 0.65);
         vec3 numerator = NDF * G * F * energyComp;
         float denominator = 4.0 * NdotV * NdotL + 0.0001;
-        specularColor += (numerator / denominator) * NdotL * skyOnlyLight * shadowColor * 2.1;
+        specularColor += (numerator / denominator) * NdotL * skyOnlyLight * shadowColor * directColor * 1.4;
     }
 
     // Riflesso Speculare Ambientale per metalli, gemme e superfici bagnate/pozzanghere
     if (smoothness > 0.18 || isMetal > 0.5) {
         vec3 R = reflect(-V, N);
         float skyFactor = clamp(dot(R, upDir) * 0.5 + 0.5, 0.0, 1.0);
-        float skyVis = clamp(lm.y * 1.15, 0.15, 1.0);
-        vec3 envSky = mix(vec3(0.12, 0.14, 0.18), vec3(0.62, 0.84, 1.18), skyFactor) * skyVis;
+        float skyVis = clamp(lm.y * 1.15, 0.08, 1.0);
+        vec3 envDay = mix(vec3(0.12, 0.14, 0.18), vec3(0.62, 0.84, 1.18), skyFactor);
+        vec3 envNight = mix(vec3(0.015, 0.018, 0.028), vec3(0.04, 0.07, 0.14), skyFactor);
+        vec3 envSky = hasSkylight ? mix(envNight, envDay, dayFactor(sunH)) * skyVis : dimensionFog();
 
         float rDotSun = clamp(dot(R, L), 0.0, 1.0);
         float glintPower = mix(8.0, 48.0, smoothness);
         float rainGlintMod = mix(1.0, 0.40, wetFactor); // Attenua il riverbero del sole diretto durante pioggia (luce diffusa)
-        envSky += vec3(1.55, 1.42, 1.18) * pow(rDotSun, glintPower) * (0.35 + 0.65 * shadowColor) * skyVis * rainGlintMod;
+        envSky += directColor * 1.6 * pow(rDotSun, glintPower) * (0.35 + 0.65 * shadowColor) * skyVis * rainGlintMod;
         envSky += vec3(1.25, 0.78, 0.35) * (lm.x * lm.x * 1.05);
 
         vec3 F_env = F_Schlick(NdotV, F0);
@@ -490,8 +522,32 @@ void main() {
     vec3 diffuse = linearAlbedo * totalLight * ao * kD;
     // Rim-light e glow emissivo LabPBR per blocchi incandescenti (lava, shroomlight, crying obsidian, soul fire)
     float emissiveRim = pow(1.0 - NdotV, 3.0) * emissive * 1.25;
-    vec3 emissiveLight = linearAlbedo * (pow(emissive, 1.35) * 2.15 + emissiveRim);
+    vec3 emissiveLight = linearAlbedo * (pow(emissive, 1.35) * 1.25 + emissiveRim * 0.6);
     vec3 finalLinearRgb = diffuse + specularColor + sssLight + emissiveLight;
+
+    // Lava: sorgente pura, senza somma di luce diffusa che la brucerebbe.
+    // Placche di crosta e fessure in world-space: restano nette anche quando il mipmap appiattisce la texture
+    if (vBlockId == 7) {
+        vec3 lavaPos = vWorldPos + cameraPosition;
+        float t = frameTimeCounter;
+        // Cascate: il pattern scende lungo Y. Superfici piane: deriva lenta in XZ.
+        vec2 p = abs(vWorldNormal.y) < 0.5
+            ? vec2(lavaPos.x + lavaPos.z, lavaPos.y + t * 0.65)
+            : lavaPos.xz + lavaPos.y * vec2(0.7, 0.4) + vec2(0.16, 0.10) * t;
+        // Domain warping animato: le placche si deformano come un fluido viscoso
+        p += 0.22 * vec2(sin(p.y * 1.3 + t * 0.85), cos(p.x * 1.2 - t * 0.75));
+        vec2 warp = vec2(noise2D(p * 0.8), noise2D(p * 0.8 + 31.7)) - 0.5;
+        vec2 q = p * 0.42 + warp * 0.35;
+        // La fessura si allarga con la dimensione del pixel per non sfarfallare in lontananza
+        float crack = 1.0 - smoothstep(0.03, 0.20 + length(fwidth(q)), lavaPlateEdge(q));
+        float grain = noise2D(p * 1.7);
+        vec3 crust = mix(vec3(0.022, 0.010, 0.009), vec3(0.110, 0.022, 0.010), grain) + linearAlbedo * 0.04;
+        vec3 magma = linearAlbedo * 1.6 + vec3(0.90, 0.30, 0.015);
+        // Pulsazione termica 0.85..1.18, sfasata da zona a zona
+        magma *= 1.015 + 0.165 * sin(t * 1.7 + noise2D(p * 0.35) * 6.2831);
+        finalLinearRgb = mix(crust, magma, crack);
+        emissive = mix(0.40, 1.0, crack);
+    }
 
     outColor = vec4(finalLinearRgb, rawAlbedo.a);
     outNormal = vec4(N * 0.5 + 0.5, ao);

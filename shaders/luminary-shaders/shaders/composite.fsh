@@ -6,17 +6,18 @@
  *
  * 1. Screen-Space Reflections (SSR) in View-Space:
  *    - Raymarch su superfici dielettriche/metalliche lisce o bagnate (smoothness > 0.65) e acqua.
- *    - Binary search refinement (2 iterazioni) per precisione millimetrica sul bordo d'impatto.
+ *    - Binary search refinement (1-3 iterazioni) per precisione millimetrica sul bordo d'impatto.
  *    - Screen-edge vignette fade per transizione morbida con fallback su gradiente cielo.
  *    - Risparmio energetico di Fresnel Schlick.
  * 2. Volumetric Light / Godrays:
  *    - Dithered raymarching verso la shadow map (shadowtex0) con Bayer 4x4 anti-banding.
  *    - Scattering di fase anisotropo Henyey-Greenstein.
- *    - Scalabile per profilo (Potato: off, Balanced: 8 passi, Cinematic: 16 passi).
+ *    - Scalabile per profilo (Potato: off, Balanced: off, Cinematic: 16 passi).
  * 3. Bloom gaussiano a 9-tap multi-scala su sorgenti emissive ed eccessi HDR.
  */
 
 #include "/lib/settings.glsl"
+#include "/lib/world.glsl"
 
 uniform sampler2D colortex0; // HDR Linear Scene Color
 uniform sampler2D colortex1; // View-Space Normal (RGB 0..1 -> -1..1) + Material AO (A)
@@ -31,8 +32,6 @@ uniform mat4 gbufferModelViewInverse;
 uniform mat4 shadowModelView;
 uniform mat4 shadowProjection;
 uniform vec3 shadowLightPosition;
-uniform vec3 upPosition;
-uniform vec3 sunPosition;
 uniform float viewWidth;
 uniform float viewHeight;
 uniform float near;
@@ -98,14 +97,16 @@ vec3 computeSSRSkyFallback(vec3 viewDir, vec3 N, vec3 upDir, vec3 sunDir, float 
     vec3 sunN = normalize(sunDir);
     float upDotR = clamp(dot(R, upN), -1.0, 1.0);
     float elevation = clamp(upDotR * 0.5 + 0.5, 0.0, 1.0);
+    if (!hasSkylight) return dimensionFog();
     float sunElev = dot(sunN, upN);
+    float day = dayFactor(sunElev);
 
-    vec3 zenithColor = mix(vec3(0.08, 0.22, 0.55), vec3(0.02, 0.04, 0.10), clamp(1.0 - sunElev, 0.0, 1.0));
-    vec3 horizonColor = mix(vec3(0.45, 0.65, 0.85), vec3(0.70, 0.40, 0.20), clamp(1.0 - abs(sunElev) * 2.0, 0.0, 1.0));
+    vec3 zenithColor = mix(vec3(0.004, 0.008, 0.024), vec3(0.08, 0.22, 0.55), day);
+    vec3 horizonColor = mix(mix(vec3(0.012, 0.024, 0.055), vec3(0.45, 0.65, 0.85), day), vec3(0.70, 0.34, 0.16), twilightFactor(sunElev) * 0.7);
     vec3 skyBase = mix(horizonColor, zenithColor, pow(elevation, 1.4));
 
     // Desaturazione e scurimento durante precipitazioni (cielo nuvoloso/tempesta)
-    vec3 rainySky = vec3(0.25, 0.28, 0.32) * (0.4 + 0.6 * elevation);
+    vec3 rainySky = mix(vec3(0.015, 0.018, 0.028), vec3(0.25, 0.28, 0.32), day) * (0.4 + 0.6 * elevation);
     return mix(skyBase, rainySky, rain * 0.75);
 }
 
@@ -123,8 +124,8 @@ vec3 computeSSR(vec3 viewPos, vec3 N, float smoothness, float isMetal, vec2 scre
     if (dot(R, N) <= 0.001 || R.z > 0.0) return vec3(0.0);
 
 #if SSR_QUALITY == 1
-    const int MAX_STEPS = 12;
-    const int BINARY_STEPS = 2;
+    const int MAX_STEPS = 8;
+    const int BINARY_STEPS = 1;
     float maxDist = 32.0;
 #else
     const int MAX_STEPS = 24;
@@ -141,6 +142,7 @@ vec3 computeSSR(vec3 viewPos, vec3 N, float smoothness, float isMetal, vec2 scre
     bool hit = false;
     vec2 hitUV = vec2(0.0);
     vec3 stepVec = R * stepSize;
+    float thickness = max(0.85, stepSize * 0.5); // passi lunghi: piu' tolleranza, meno buchi
 
     for (int i = 0; i < MAX_STEPS; i++) {
         rayPos += stepVec;
@@ -158,10 +160,11 @@ vec3 computeSSR(vec3 viewPos, vec3 N, float smoothness, float isMetal, vec2 scre
         float depthDiff = rayPos.z - sceneViewPos.z; // Entrambi negativi in OpenGL View-Space
 
         // Ray dietro la superficie ma entro lo spessore tollerato (0.8 blocchi)
-        if (depthDiff <= 0.0 && depthDiff > -0.85) {
+        if (depthDiff <= 0.0 && depthDiff > -thickness) {
             // Raffinamento binario per trovare l'impatto esatto
             vec3 p0 = rayPos - stepVec;
             vec3 p1 = rayPos;
+            hitUV = sUV.xy; // resta valido se la bisezione non stringe il punto
 
             for (int b = 0; b < BINARY_STEPS; b++) {
                 vec3 mid = (p0 + p1) * 0.5;
@@ -226,7 +229,10 @@ vec3 computeVolumetricLight(vec3 viewPos, float depth, vec2 screenUV, float dith
     vec3 startPos = rayDir * (stepLength * dither);
 
     vec3 accumLight = vec3(0.0);
-    vec3 sunColor = (isEyeInWater == 1) ? vec3(0.18, 0.78, 0.95) : vec3(1.20, 1.15, 1.05);
+    // Di notte la sorgente e' la luna: fasci freddi e deboli, nulli al cambio sole/luna
+    float sunH = sunHeight();
+    vec3 sunColor = directLightColor(sunH) * 1.3;
+    if (isEyeInWater == 1) sunColor = vec3(0.18, 0.78, 0.95) * mix(0.15, 1.0, dayFactor(sunH));
 
     for (int i = 0; i < STEPS; i++) {
         vec3 sampleView = startPos + rayDir * (float(i) * stepLength);
@@ -300,33 +306,17 @@ void main() {
     if (depth < 0.9999 && smoothness > 0.65) {
         vec3 ssrColor = vec3(0.0);
 
-        // SSR Roughness Filtering:
-        // Se la superficie è speculare perfetta (smoothness >= 0.92, es. acqua calma, vetro), raymarch singolo nitido.
-        // Se la superficie è satinata (0.65 < smoothness < 0.92, es. metalli levigati, pietre umide),
-        // applica spatial jitter-blur a 3-tap guidato da roughness = 1.0 - smoothness.
+        // SSR Roughness Filtering (solo SSR_QUALITY 2): le superfici satinate
+        // (smoothness < 0.92) usano 2 raggi simmetrici, tutto il resto un raggio nitido
+#if SSR_QUALITY >= 2
         if (smoothness < 0.92) {
-            float roughness = (1.0 - smoothness);
-            float blurRadius = roughness * 0.18;
-
-            // Vettore tangente e bitangente ortogonali alla normale N
             vec3 upVec = abs(N.z) < 0.999 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
-            vec3 tangent = normalize(cross(upVec, N));
-            vec3 bitangent = cross(N, tangent);
-
-            // Tap 1: centrale con micro-offset ditherato
-            vec3 N1 = normalize(N + (tangent * (dither - 0.5) + bitangent * (dither - 0.5)) * (blurRadius * 0.6));
-            vec3 sample1 = computeSSR(viewPos, N1, smoothness, isMetal, vTexCoord, dither);
-
-            // Tap 2: offset positivo lungo la tangente
-            vec3 N2 = normalize(N + (tangent * 0.866 + bitangent * 0.5) * blurRadius);
-            vec3 sample2 = computeSSR(viewPos, N2, smoothness, isMetal, vTexCoord, fract(dither + 0.333));
-
-            // Tap 3: offset negativo lungo la bitangente
-            vec3 N3 = normalize(N + (-tangent * 0.866 - bitangent * 0.5) * blurRadius);
-            vec3 sample3 = computeSSR(viewPos, N3, smoothness, isMetal, vTexCoord, fract(dither + 0.666));
-
-            ssrColor = (sample1 * 0.50) + (sample2 * 0.25) + (sample3 * 0.25);
-        } else {
+            vec3 offset = normalize(cross(upVec, N)) * ((1.0 - smoothness) * 0.18 * (0.5 + 0.5 * dither));
+            ssrColor = 0.5 * (computeSSR(viewPos, normalize(N + offset), smoothness, isMetal, vTexCoord, dither)
+                            + computeSSR(viewPos, normalize(N - offset), smoothness, isMetal, vTexCoord, fract(dither + 0.5)));
+        } else
+#endif
+        {
             ssrColor = computeSSR(viewPos, N, smoothness, isMetal, vTexCoord, dither);
         }
 
@@ -348,7 +338,7 @@ void main() {
     }
 
     // 2. Volumetric Light / Godrays & Underwater Caustic Shafts
-    if (depth > 0.0001 && (effectiveRain < 0.85 || isEyeInWater == 1)) {
+    if (hasSkylight && depth > 0.0001 && (effectiveRain < 0.85 || isEyeInWater == 1)) {
         vec3 godrays = computeVolumetricLight(viewPos, depth, vTexCoord, dither, effectiveRain);
         color += godrays;
     }
@@ -377,7 +367,7 @@ void main() {
         float sEm = texture(colortex2, sUV).a;
         float luma = dot(sCol, vec3(0.2126, 0.7152, 0.0722));
         float hdrExcess = max(luma - 1.15, 0.0);
-        vec3 contrib = sCol * (sEm * 1.45 + hdrExcess * 0.65);
+        vec3 contrib = sCol * (sEm * 0.70 + hdrExcess * 0.50);
         bloomAccum += contrib * weights[i];
     }
 

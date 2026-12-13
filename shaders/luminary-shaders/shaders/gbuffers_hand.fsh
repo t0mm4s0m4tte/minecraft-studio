@@ -8,6 +8,7 @@
  */
 
 #include "/lib/settings.glsl"
+#include "/lib/world.glsl"
 
 uniform sampler2D gtexture;
 uniform sampler2D lightmap;
@@ -15,7 +16,6 @@ uniform sampler2D normals;
 uniform sampler2D specular;
 
 uniform vec3 shadowLightPosition;
-uniform vec3 upPosition;
 uniform int heldBlockLightValue;
 uniform int heldBlockLightValue2;
 
@@ -139,8 +139,8 @@ void main() {
     }
 #endif
 
-    vec3 light = srgbToLinear(texture(lightmap, lm).rgb);
-    vec3 totalAmbient = light + dynamicTorchLight;
+    vec3 light = lightmapToLinear(texture(lightmap, lm).rgb);
+    vec3 totalAmbient = max(light + dynamicTorchLight, minAmbientLight());
 
     vec3 V = normalize(-vViewPos);
     vec3 L = normalize(shadowLightPosition);
@@ -160,7 +160,7 @@ void main() {
         vec3 F = F_Schlick(VdotH, F0);
         vec3 energyComp = vec3(1.0) + F0 * (roughness * 0.65);
         vec3 specContrib = (NDF * G * F * energyComp) / max(4.0 * NdotV * NdotL, 0.001);
-        specularColor = specContrib * NdotL * light * 1.85;
+        specularColor = specContrib * NdotL * light * directLightColor(sunHeight()) * 1.3;
     }
 
     if (smoothness > 0.20 || isMetal > 0.5) {

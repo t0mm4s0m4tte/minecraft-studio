@@ -169,7 +169,8 @@ void main() {
     // 4. Dynamic Auto-Exposure & Eye Adaptation
 #ifdef AUTO_EXPOSURE
     float sceneLuma = max(texture(colortex3, vec2(0.5)).a, 0.05);
-    float exposureGain = clamp(0.42 / pow(sceneLuma, 0.35), 0.78, 1.45);
+    // Adattamento stretto: non deve annullare il contrasto giorno/notte
+    float exposureGain = clamp(0.65 / pow(sceneLuma, 0.20), 0.85, 1.20);
     hdrColor *= exposureGain;
 #endif
 
