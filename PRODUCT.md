@@ -30,11 +30,11 @@ Pack, shader and light mod come from one team under one contract (`docs/TECHNICA
 
 ## Operating Context
 
-Requires Minecraft Java 1.21.1, Java 21, Fabric Loader >= 0.16.5 + Fabric API (or NeoForge 21.1.65+), Sodium and Iris. Distribution: Modrinth, CurseForge, GitHub Releases (v2.2.0, 2026-11-21).
+Requires Minecraft Java 1.21.1, Java 21, Fabric Loader >= 0.16.5 + Fabric API (or NeoForge 21.1.65+), Sodium and Iris. Distribution: Modrinth, CurseForge, GitHub Releases (v2.2.1, 2026-12-13).
 
 ## Capabilities and Constraints
 
-- Version 2.2.0 LTS, MIT license, open source on GitHub.
+- Version 2.2.1 LTS, MIT license, open source on GitHub.
 - GPU budgets are targets, not measured benchmarks across hardware.
 - Not affiliated with Mojang or Microsoft; must not use Minecraft logos or trade dress.
 
