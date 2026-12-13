@@ -529,15 +529,22 @@ void main() {
     // Placche di crosta e fessure in world-space: restano nette anche quando il mipmap appiattisce la texture
     if (vBlockId == 7) {
         vec3 lavaPos = vWorldPos + cameraPosition;
-        vec2 p = lavaPos.xz + lavaPos.y * vec2(0.7, 0.4);
-        float flow = frameTimeCounter * 0.03;
+        float t = frameTimeCounter;
+        // Cascate: il pattern scende lungo Y. Superfici piane: deriva lenta in XZ.
+        vec2 p = abs(vWorldNormal.y) < 0.5
+            ? vec2(lavaPos.x + lavaPos.z, lavaPos.y + t * 0.65)
+            : lavaPos.xz + lavaPos.y * vec2(0.7, 0.4) + vec2(0.16, 0.10) * t;
+        // Domain warping animato: le placche si deformano come un fluido viscoso
+        p += 0.22 * vec2(sin(p.y * 1.3 + t * 0.85), cos(p.x * 1.2 - t * 0.75));
         vec2 warp = vec2(noise2D(p * 0.8), noise2D(p * 0.8 + 31.7)) - 0.5;
-        vec2 q = p * 0.42 + vec2(flow, flow * 0.6) + warp * 0.35;
+        vec2 q = p * 0.42 + warp * 0.35;
         // La fessura si allarga con la dimensione del pixel per non sfarfallare in lontananza
         float crack = 1.0 - smoothstep(0.03, 0.20 + length(fwidth(q)), lavaPlateEdge(q));
-        float grain = noise2D(p * 1.7 - flow * 3.0);
+        float grain = noise2D(p * 1.7);
         vec3 crust = mix(vec3(0.022, 0.010, 0.009), vec3(0.110, 0.022, 0.010), grain) + linearAlbedo * 0.04;
         vec3 magma = linearAlbedo * 1.6 + vec3(0.90, 0.30, 0.015);
+        // Pulsazione termica 0.85..1.18, sfasata da zona a zona
+        magma *= 1.015 + 0.165 * sin(t * 1.7 + noise2D(p * 0.35) * 6.2831);
         finalLinearRgb = mix(crust, magma, crack);
         emissive = mix(0.40, 1.0, crack);
     }
