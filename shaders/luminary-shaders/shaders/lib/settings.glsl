@@ -32,3 +32,4 @@
 const int shadowMapResolution = 1024;
 const float shadowDistance = 72.0;
 const float shadowIntervalSize = 2.0;
+const float sunPathRotation = -42.0;

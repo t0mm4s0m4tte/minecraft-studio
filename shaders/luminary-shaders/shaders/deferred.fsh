@@ -250,6 +250,14 @@ void main() {
             vec3 horizonFog = computeAtmosphericSky(horizonFogDir, horizonWorldDir, upDir, sunDir, effectiveRain);
             sceneColor = mix(sceneColor, horizonFog, fogFactor);
         }
+
+        // Bordo dei chunk: dissolvenza nel cielo dietro. Distanza orizzontale (i chunk sono un cilindro),
+        // cosi' volando alto il terreno sotto i piedi non sparisce
+        float border = smoothstep(far * 0.72, far * 0.96, length(worldPos.xz))
+                     * smoothstep(0.0, 0.6, eyeSky);
+        if (border > 0.001) {
+            sceneColor = mix(sceneColor, computeAtmosphericSky(viewDir, worldDir, upDir, sunDir, effectiveRain), border);
+        }
     } else if (isEyeInWater == 1) {
         // Assorbimento per canale: il rosso si perde per primo, resa blu-turchese
         vec3 transmittance = exp(-dist * vec3(0.070, 0.026, 0.019));

@@ -230,6 +230,24 @@ float noise2D(vec2 p) {
     return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
 }
 
+// Voronoi F2-F1: vale 0 sul confine tra due placche di crosta lavica
+float lavaPlateEdge(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    float d1 = 8.0;
+    float d2 = 8.0;
+    for (int y = -1; y <= 1; y++) {
+        for (int x = -1; x <= 1; x++) {
+            vec2 g = vec2(float(x), float(y));
+            vec2 r = g + vec2(hash2D(i + g), hash2D(i + g + 17.3)) - f;
+            float d = dot(r, r);
+            if (d < d1) { d2 = d1; d1 = d; }
+            else if (d < d2) { d2 = d; }
+        }
+    }
+    return sqrt(d2) - sqrt(d1);
+}
+
 vec2 computeRainRipples(vec2 worldXZ, float time) {
     vec2 cell = floor(worldXZ * 2.5);
     vec2 local = fract(worldXZ * 2.5) - 0.5;
@@ -508,19 +526,20 @@ void main() {
     vec3 finalLinearRgb = diffuse + specularColor + sssLight + emissiveLight;
 
     // Lava: sorgente pura, senza somma di luce diffusa che la brucerebbe.
-    // Crosta/magma in world-space: varia anche quando il mipmap appiattisce la texture
+    // Placche di crosta e fessure in world-space: restano nette anche quando il mipmap appiattisce la texture
     if (vBlockId == 7) {
         vec3 lavaPos = vWorldPos + cameraPosition;
         vec2 p = lavaPos.xz + lavaPos.y * vec2(0.7, 0.4);
-        float flow = frameTimeCounter * 0.12;
-        float large = noise2D(p * 0.11 + vec2(flow, flow * 0.6));
-        float small = noise2D(p * 0.37 - vec2(flow * 0.8, flow * 1.3));
-        float luma = dot(linearAlbedo, vec3(0.2126, 0.7152, 0.0722));
-        float heat = smoothstep(0.25, 0.80, large * 0.65 + small * 0.35 + (luma - 0.25) * 0.9);
-        vec3 crust = linearAlbedo * vec3(0.40, 0.16, 0.12) + vec3(0.020, 0.001, 0.0);
-        vec3 magma = linearAlbedo * 2.1 + vec3(0.30, 0.11, 0.008);
-        finalLinearRgb = mix(crust, magma, heat);
-        emissive = mix(0.55, 1.0, heat);
+        float flow = frameTimeCounter * 0.03;
+        vec2 warp = vec2(noise2D(p * 0.8), noise2D(p * 0.8 + 31.7)) - 0.5;
+        vec2 q = p * 0.42 + vec2(flow, flow * 0.6) + warp * 0.35;
+        // La fessura si allarga con la dimensione del pixel per non sfarfallare in lontananza
+        float crack = 1.0 - smoothstep(0.03, 0.20 + length(fwidth(q)), lavaPlateEdge(q));
+        float grain = noise2D(p * 1.7 - flow * 3.0);
+        vec3 crust = mix(vec3(0.022, 0.010, 0.009), vec3(0.110, 0.022, 0.010), grain) + linearAlbedo * 0.04;
+        vec3 magma = linearAlbedo * 1.6 + vec3(0.90, 0.30, 0.015);
+        finalLinearRgb = mix(crust, magma, crack);
+        emissive = mix(0.40, 1.0, crack);
     }
 
     outColor = vec4(finalLinearRgb, rawAlbedo.a);

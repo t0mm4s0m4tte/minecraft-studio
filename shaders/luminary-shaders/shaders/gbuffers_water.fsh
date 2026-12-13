@@ -183,16 +183,22 @@ void main() {
     vec3 sunGlintColor = directLightColor(sunH) * 1.75 * clamp(sunGlint * 0.45, 0.0, 4.5) * vLmCoord.y
                        * smoothstep(0.0, 0.22, dot(L, upDir)); // niente lama di luce sulla linea d'orizzonte
 
-    vec3 finalLinearRgb = mix(waterBodyColor, skyReflect, clamp(fresnel * 0.82, 0.04, 0.92)) + sunGlintColor;
+    vec3 finalLinearRgb = mix(waterBodyColor, skyReflect, clamp(0.08 + fresnel * 1.4, 0.08, 0.92)) + sunGlintColor;
 
     // Opacità: sfuma sulla riva, densa in profondità o ad angolo radente
     float depthAlpha = 1.0 - exp(-waterColumnDepth * 0.35);
-    float finalAlpha = mix(0.22, 0.90, max(depthAlpha, fresnel)) * mix(0.25, 1.0, smoothstep(0.0, 0.8, waterColumnDepth));
+    float finalAlpha = mix(0.36, 0.90, max(depthAlpha, fresnel) * smoothstep(0.0, 0.8, waterColumnDepth));
+    // Bordo render distance: l'acqua e' disegnata dopo deferred, va dissolta qui insieme al terreno
+    if (isEyeInWater == 0 && hasSkylight) {
+        finalAlpha *= 1.0 - smoothstep(far * 0.72, far * 0.96, length(vWorldPos.xz));
+    }
 
     // Vista da sotto: finestra di Snell (cielo entro l'angolo critico, riflessione totale fuori)
     if (isEyeInWater == 1) {
         vec3 rayWorld = normalize(vWorldPos);
-        vec3 waveWorld = normalize(vec3(worldWaveOffset.x * 0.28, 1.0, worldWaveOffset.z * 0.28));
+        vec3 waveWorld = normalize(vec3(worldWaveOffset.x * 0.42, 1.0, worldWaveOffset.z * 0.42));
+        // Increspature leggibili anche in riflessione totale: seguono la pendenza dell'onda
+        float ripple = clamp(0.5 + dot(worldWaveOffset.xz, vec2(3.0, 2.2)), 0.0, 1.0);
         float cosUp = abs(dot(rayWorld, waveWorld));
         float snell = smoothstep(0.35, 0.85, cosUp);
 
@@ -205,9 +211,10 @@ void main() {
 
         // La superficie e' disegnata dopo deferred: va sfumata qui verso la stessa nebbia
         // subacquea dello sfondo, altrimenti resta una fascia netta sotto il pelo dell'acqua
-        float surfaceTrans = exp(-length(vViewPos) * 0.045);
+        float surfaceTrans = exp(-length(vViewPos) * 0.038);
         finalLinearRgb = mix(underwaterFogColor(float(eyeBrightnessSmooth.y) / 240.0),
-                             mix(outside, inside, snell), surfaceTrans);
+                             mix(outside * (0.5 + 1.3 * ripple), inside * (0.75 + 0.5 * ripple), snell),
+                             surfaceTrans);
         finalAlpha = mix(0.80, 0.30, snell * surfaceTrans);
     }
 
