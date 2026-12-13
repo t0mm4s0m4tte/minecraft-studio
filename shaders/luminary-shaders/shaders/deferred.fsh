@@ -9,6 +9,7 @@
  */
 
 #include "/lib/settings.glsl"
+#include "/lib/world.glsl"
 
 uniform sampler2D colortex0; // Linear HDR Scene Color
 uniform sampler2D colortex1; // View-Space Normal (RGB) + Material AO (A)
@@ -17,8 +18,6 @@ uniform sampler2D depthtex0;
 
 uniform mat4 gbufferProjectionInverse;
 uniform mat4 gbufferModelViewInverse;
-uniform vec3 sunPosition;
-uniform vec3 upPosition;
 uniform float viewWidth;
 uniform float viewHeight;
 uniform float near;
@@ -28,6 +27,7 @@ uniform float rainStrength;
 uniform int moonPhase;
 uniform int worldTime;
 uniform int isEyeInWater;
+uniform ivec2 eyeBrightnessSmooth;
 uniform vec3 cameraPosition;
 
 in vec2 vTexCoord;
@@ -66,7 +66,9 @@ float cloudFBM(vec2 p) {
 vec3 computeAtmosphericSky(vec3 viewDir, vec3 worldDir, vec3 upDir, vec3 sunDir, float rain) {
     float vDotUp = dot(viewDir, upDir);
     float vDotSun = clamp(dot(viewDir, sunDir), 0.0, 1.0);
-    float sunElevation = clamp(dot(sunDir, upDir) * 0.5 + 0.5, 0.0, 1.0);
+    float sunH = dot(sunDir, upDir);
+    float sunElevation = dayFactor(sunH);
+    float twilight = twilightFactor(sunH);
 
     // Modulazione fase lunare (0 = luna piena, 4 = luna nuova)
     float moonPhaseFactor = 0.5 + 0.5 * cos(float(moonPhase) * 0.78539816);
@@ -75,13 +77,15 @@ vec3 computeAtmosphericSky(vec3 viewDir, vec3 worldDir, vec3 upDir, vec3 sunDir,
     // Scattering di Rayleigh (zenith blu profondo -> orizzonte azzurro latteo)
     vec3 zenithDay  = vec3(0.11, 0.30, 0.78);
     vec3 horizonDay = vec3(0.46, 0.70, 0.98);
-    vec3 zenithNight  = vec3(0.01, 0.02, 0.06) * moonBoost;
-    vec3 horizonNight = vec3(0.04, 0.07, 0.14) * moonBoost;
+    vec3 zenithNight  = vec3(0.004, 0.008, 0.024) * moonBoost;
+    vec3 horizonNight = vec3(0.012, 0.024, 0.055) * moonBoost;
 
     vec3 zenith  = mix(zenithNight, zenithDay, sunElevation);
     vec3 horizon = mix(horizonNight, horizonDay, sunElevation);
 
     float horizonFactor = pow(1.0 - clamp(vDotUp, 0.0, 1.0), 2.4);
+    // Crepuscolo: orizzonte caldo, piu' intenso dal lato del sole
+    horizon = mix(horizon, vec3(0.70, 0.28, 0.12), twilight * (0.25 + 0.55 * vDotSun));
     vec3 sky = mix(zenith, horizon, horizonFactor);
 
     // Scattering di Mie (alone solare anisotropo):
@@ -91,8 +95,8 @@ vec3 computeAtmosphericSky(vec3 viewDir, vec3 worldDir, vec3 upDir, vec3 sunDir,
     sky += sunTint * (mieGlow * sunElevation * sunVisibility);
 
     // Volta stellata procedurale ancorata a worldDir (visibile di notte con cielo sereno)
-    if (sunElevation < 0.35 && rain < 0.8 && vDotUp > 0.02) {
-        float nightVis = smoothstep(0.35, 0.12, sunElevation) * (1.0 - smoothstep(0.35, 0.8, rain)) * smoothstep(0.02, 0.25, vDotUp);
+    if (sunElevation < 0.30 && rain < 0.8 && vDotUp > 0.02) {
+        float nightVis = smoothstep(0.30, 0.02, sunElevation) * (1.0 - smoothstep(0.35, 0.8, rain)) * smoothstep(0.02, 0.25, vDotUp);
         vec3 starGrid = floor(worldDir * 240.0);
         float starHash = fract(sin(dot(starGrid, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
         if (starHash > 0.9965) {
@@ -106,7 +110,7 @@ vec3 computeAtmosphericSky(vec3 viewDir, vec3 worldDir, vec3 upDir, vec3 sunDir,
     }
 
     // Cielo plumbeo/grigio desaturato durante la pioggia + bagliore freddo da temporale
-    vec3 rainSky = mix(vec3(0.12, 0.14, 0.18), vec3(0.38, 0.42, 0.48), sunElevation);
+    vec3 rainSky = mix(vec3(0.012, 0.016, 0.026), vec3(0.38, 0.42, 0.48), sunElevation);
     if (rainStrength > 0.85) {
         float stormFlash = pow(max(sin(float(worldTime) * 0.37) * cos(float(worldTime) * 0.19), 0.0), 18.0);
         rainSky += vec3(0.45, 0.58, 0.82) * stormFlash * 0.85;
@@ -126,8 +130,8 @@ vec3 computeAtmosphericSky(vec3 viewDir, vec3 worldDir, vec3 upDir, vec3 sunDir,
 
         if (cloudAlpha > 0.005) {
             float silverLining = pow(vDotSun, 12.0) * (1.0 - density * 0.65) * 0.85;
-            vec3 cloudLit = mix(vec3(0.08, 0.11, 0.18) * moonBoost, vec3(0.96, 0.95, 0.92), sunElevation);
-            vec3 cloudShadow = mix(vec3(0.03, 0.05, 0.09) * moonBoost, vec3(0.54, 0.60, 0.70), sunElevation);
+            vec3 cloudLit = mix(vec3(0.018, 0.026, 0.048) * moonBoost, vec3(0.96, 0.95, 0.92), sunElevation);
+            vec3 cloudShadow = mix(vec3(0.007, 0.011, 0.022) * moonBoost, vec3(0.54, 0.60, 0.70), sunElevation);
             vec3 cloudColor = mix(cloudLit, cloudShadow, density * 0.65);
             cloudColor += sunTint * (silverLining * sunElevation * (1.0 - rain * 0.75));
             cloudColor = mix(cloudColor, rainSky * 0.90, rain * 0.80);
@@ -157,13 +161,29 @@ void main() {
     vec3 sunDir = normalize(sunPosition);
     vec3 worldDir = normalize((gbufferModelViewInverse * vec4(viewDir, 0.0)).xyz);
 
+    // Colore della nebbia subacquea (usato anche quando dietro non c'e' geometria)
+    float eyeSky = float(eyeBrightnessSmooth.y) / 240.0;
+    vec3 underwaterFog = mix(vec3(0.004, 0.018, 0.038), vec3(0.028, 0.20, 0.32), dayFactor(dot(sunDir, upDir)))
+                       * mix(0.25, 1.0, eyeSky);
+    if (!hasSkylight) underwaterFog = vec3(0.006, 0.025, 0.05);
+    vec3 lavaFog = vec3(0.85, 0.22, 0.03);
+
     // Se è cielo (depth >= 0.9999), applica scattering Rayleigh + Mie preservando sole/stelle
     if (depth >= 0.9999) {
-        vec3 atmoSky = computeAtmosphericSky(viewDir, worldDir, upDir, sunDir, effectiveRain);
-        // Preserva eventuale disco solare / stelle già disegnati in baseColor
-        float baseLuma = dot(baseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
-        vec3 finalSky = mix(atmoSky, max(baseColor.rgb, atmoSky), clamp((baseLuma - 0.35) * 2.0, 0.0, 1.0) * (1.0 - effectiveRain * 0.75));
-        outColor = vec4(finalSky, 1.0);
+        if (isEyeInWater == 1) {
+            outColor = vec4(underwaterFog, 1.0);
+        } else if (isEyeInWater == 2) {
+            outColor = vec4(lavaFog, 1.0);
+        } else if (!hasSkylight) {
+            // Nether: colore nebbia della dimensione. End: preserva la skybox
+            outColor = vec4(hasCeiling ? dimensionFog() : max(baseColor.rgb, dimensionFog()), 1.0);
+        } else {
+            vec3 atmoSky = computeAtmosphericSky(viewDir, worldDir, upDir, sunDir, effectiveRain);
+            // Preserva eventuale disco solare / stelle già disegnati in baseColor
+            float baseLuma = dot(baseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+            vec3 finalSky = mix(atmoSky, max(baseColor.rgb, atmoSky), clamp((baseLuma - 0.35) * 2.0, 0.0, 1.0) * (1.0 - effectiveRain * 0.75));
+            outColor = vec4(finalSky, 1.0);
+        }
         return;
     }
 
@@ -202,46 +222,41 @@ void main() {
     vec3 sceneColor = baseColor.rgb * mix(0.88, 1.0, matAO) * ssao;
 
     // Aerial Perspective & Stratified Height Fog
-    // Disattivata completamente se il giocatore è sott'acqua (isEyeInWater > 0)
-    if (isEyeInWater == 0) {
-        float dist = length(viewPos);
+    float dist = length(viewPos);
+    if (isEyeInWater == 0 && !hasSkylight) {
+        float density = hasCeiling ? 0.010 : 0.004;
+        float fogFactor = clamp(1.0 - exp(-max(dist - 24.0, 0.0) * density), 0.0, hasCeiling ? 0.88 : 0.60);
+        sceneColor = mix(sceneColor, dimensionFog(), fogFactor * (1.0 - emissive * 0.75));
+    } else if (isEyeInWater == 0) {
         vec3 worldPos = (gbufferModelViewInverse * vec4(viewPos, 1.0)).xyz;
         float absoluteWorldY = cameraPosition.y + worldPos.y;
 
-        // Ground mist stratificata nelle vallate (y < 85), più densa durante la pioggia o le prime ore del mattino
+        // Ground mist nelle vallate (y < 85): solo con pioggia o terreno bagnato
         float heightFactor = clamp((85.0 - absoluteWorldY) / 35.0, 0.0, 1.0);
-        float baseFogDensity = mix(0.0035, 0.011, effectiveRain);
-        float mistBoost = heightFactor * mix(0.005, 0.015, effectiveRain);
-        float effectiveDensity = baseFogDensity + mistBoost;
+        float effectiveDensity = mix(0.0025, 0.011, effectiveRain) + heightFactor * 0.014 * effectiveRain;
 
-        float fogStart = mix(32.0, 16.0, effectiveRain);
-        float fogFactor = clamp(1.0 - exp(-max(dist - fogStart, 0.0) * effectiveDensity), 0.0, mix(0.72, 0.92, effectiveRain));
-
-        // Nelle profondità sotterranee / dimensioni chiuse (y < 32) foschia calda/ambrata
-        float deepRealmFactor = clamp((32.0 - absoluteWorldY) / 48.0, 0.0, 1.0);
-        vec3 deepWarmTint = vec3(0.28, 0.12, 0.06);
+        float fogStart = mix(72.0, 16.0, effectiveRain);
+        float fogFactor = clamp(1.0 - exp(-max(dist - fogStart, 0.0) * effectiveDensity), 0.0, mix(0.60, 0.92, effectiveRain));
 
         // Le superfici emissive (lava, lanterne, bulbi) perforano la foschia lontana
         fogFactor *= (1.0 - emissive * 0.75);
+        // In grotta (nessuna luce cielo agli occhi) la foschia non deve portare il colore del cielo
+        fogFactor *= mix(0.08, 1.0, smoothstep(0.0, 0.6, eyeSky));
 
         if (fogFactor > 0.001) {
             vec3 horizonFogDir = normalize(vec3(viewDir.x, max(viewDir.y * 0.25, 0.02), viewDir.z));
             vec3 horizonWorldDir = normalize((gbufferModelViewInverse * vec4(horizonFogDir, 0.0)).xyz);
             vec3 horizonFog = computeAtmosphericSky(horizonFogDir, horizonWorldDir, upDir, sunDir, effectiveRain);
-            horizonFog = mix(horizonFog, max(horizonFog, deepWarmTint), deepRealmFactor * 0.45);
             sceneColor = mix(sceneColor, horizonFog, fogFactor);
         }
     } else if (isEyeInWater == 1) {
-        float dist = length(viewPos);
-        float waterFogFactor = clamp(1.0 - exp(-dist * 0.065), 0.0, 0.94);
-        float sunElev = clamp(dot(sunDir, upDir) * 0.5 + 0.5, 0.0, 1.0);
-        vec3 underwaterFog = mix(vec3(0.008, 0.045, 0.095), vec3(0.025, 0.22, 0.34), sunElev);
-        waterFogFactor *= (1.0 - emissive * 0.60);
-        sceneColor = mix(sceneColor, underwaterFog, waterFogFactor);
+        // Assorbimento per canale: il rosso si perde per primo, resa blu-turchese
+        vec3 transmittance = exp(-dist * vec3(0.070, 0.026, 0.019));
+        transmittance = mix(transmittance, vec3(1.0), emissive * 0.60);
+        sceneColor = sceneColor * transmittance + underwaterFog * (1.0 - transmittance.g);
     } else if (isEyeInWater == 2) {
-        float dist = length(viewPos);
         float lavaFogFactor = clamp(1.0 - exp(-dist * 0.45), 0.0, 0.98);
-        sceneColor = mix(sceneColor, vec3(0.85, 0.22, 0.03), lavaFogFactor);
+        sceneColor = mix(sceneColor, lavaFog, lavaFogFactor);
     }
 
     outColor = vec4(sceneColor, baseColor.a);

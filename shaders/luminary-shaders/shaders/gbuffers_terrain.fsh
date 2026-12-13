@@ -11,6 +11,7 @@
  */
 
 #include "/lib/settings.glsl"
+#include "/lib/world.glsl"
 
 uniform sampler2D gtexture;     // Albedo sRGB
 uniform sampler2D normals;      // Normal map (_n: RG=Normal, B=AO, A=Height)
@@ -21,7 +22,6 @@ uniform sampler2D shadowtex1;   // Shadow Map solo opachi
 uniform sampler2D shadowcolor0; // Colore filtro traslucido (vetro colorato, acqua)
 
 uniform vec3 shadowLightPosition;
-uniform vec3 upPosition;
 uniform vec3 cameraPosition;
 uniform int heldBlockLightValue;
 uniform int heldBlockLightValue2;
@@ -277,7 +277,6 @@ void main() {
 
     if (normalSample.r > 0.004 || normalSample.g > 0.004) {
         vec2 normalXY = normalSample.xy * 2.0 - 1.0;
-        normalXY *= 1.35;
         float normalZ = sqrt(max(0.02, 1.0 - dot(normalXY, normalXY)));
         vec3 tNormal = normalize(vec3(normalXY, normalZ));
         N = normalize(tbn * tNormal);
@@ -416,8 +415,9 @@ void main() {
     }
 #endif
 
-    vec3 totalLightMap = srgbToLinear(texture(lightmap, lm).rgb);
-    vec3 skyOnlyLight  = srgbToLinear(texture(lightmap, vec2(0.03125, lm.y)).rgb);
+    // Senza cielo (Nether/End) l'intera lightmap e' luce ambientale: nessuna componente celeste
+    vec3 totalLightMap = lightmapToLinear(texture(lightmap, lm).rgb);
+    vec3 skyOnlyLight  = hasSkylight ? lightmapToLinear(texture(lightmap, vec2(0.03125, lm.y)).rgb) : vec3(0.0);
     vec3 blockLight    = max(totalLightMap - skyOnlyLight, vec3(0.0));
 
     vec3 upDir = normalize(upPosition);
@@ -434,7 +434,7 @@ void main() {
     vec3 sssLight = vec3(0.0);
 
 #ifdef SHADOW_ENABLED
-    shadowColor = sampleColoredShadowMap(vShadowPos, max(NdotL, geomNdotL));
+    if (hasSkylight) shadowColor = sampleColoredShadowMap(vShadowPos, max(NdotL, geomNdotL));
 #endif
 
     shadowColor *= pomSelfShadow;
@@ -449,9 +449,11 @@ void main() {
         sssLight = foliageTint * (skyOnlyLight * 1.35 + blockLight * 0.8) * (wrapNdotL * 0.45 + forwardScatter) * sss * sssShadow;
     }
 
-    vec3 celestialIlluminance = mix(vec3(0.48, 0.52, 0.62), vec3(1.50, 1.45, 1.36), NdotL * shadowColor);
+    float sunH = sunHeight();
+    vec3 directColor = directLightColor(sunH);
+    vec3 celestialIlluminance = skyAmbientColor(sunH, dot(N, upDir) * 0.5 + 0.5) + directColor * NdotL * shadowColor;
     vec3 directSkyLight = skyOnlyLight * celestialIlluminance;
-    vec3 totalLight = directSkyLight + blockLight + dynamicTorchLight;
+    vec3 totalLight = max(directSkyLight + blockLight + dynamicTorchLight, MIN_LIGHT);
 
 #ifdef PBR_ENABLED
     float roughness = max(pow(1.0 - smoothness, 2.0), 0.02);
@@ -463,20 +465,22 @@ void main() {
         vec3 energyComp = vec3(1.0) + F0 * (roughness * 0.65);
         vec3 numerator = NDF * G * F * energyComp;
         float denominator = 4.0 * NdotV * NdotL + 0.0001;
-        specularColor += (numerator / denominator) * NdotL * skyOnlyLight * shadowColor * 2.1;
+        specularColor += (numerator / denominator) * NdotL * skyOnlyLight * shadowColor * directColor * 1.4;
     }
 
     // Riflesso Speculare Ambientale per metalli, gemme e superfici bagnate/pozzanghere
     if (smoothness > 0.18 || isMetal > 0.5) {
         vec3 R = reflect(-V, N);
         float skyFactor = clamp(dot(R, upDir) * 0.5 + 0.5, 0.0, 1.0);
-        float skyVis = clamp(lm.y * 1.15, 0.15, 1.0);
-        vec3 envSky = mix(vec3(0.12, 0.14, 0.18), vec3(0.62, 0.84, 1.18), skyFactor) * skyVis;
+        float skyVis = clamp(lm.y * 1.15, 0.08, 1.0);
+        vec3 envDay = mix(vec3(0.12, 0.14, 0.18), vec3(0.62, 0.84, 1.18), skyFactor);
+        vec3 envNight = mix(vec3(0.015, 0.018, 0.028), vec3(0.04, 0.07, 0.14), skyFactor);
+        vec3 envSky = hasSkylight ? mix(envNight, envDay, dayFactor(sunH)) * skyVis : dimensionFog();
 
         float rDotSun = clamp(dot(R, L), 0.0, 1.0);
         float glintPower = mix(8.0, 48.0, smoothness);
         float rainGlintMod = mix(1.0, 0.40, wetFactor); // Attenua il riverbero del sole diretto durante pioggia (luce diffusa)
-        envSky += vec3(1.55, 1.42, 1.18) * pow(rDotSun, glintPower) * (0.35 + 0.65 * shadowColor) * skyVis * rainGlintMod;
+        envSky += directColor * 1.6 * pow(rDotSun, glintPower) * (0.35 + 0.65 * shadowColor) * skyVis * rainGlintMod;
         envSky += vec3(1.25, 0.78, 0.35) * (lm.x * lm.x * 1.05);
 
         vec3 F_env = F_Schlick(NdotV, F0);
@@ -490,8 +494,14 @@ void main() {
     vec3 diffuse = linearAlbedo * totalLight * ao * kD;
     // Rim-light e glow emissivo LabPBR per blocchi incandescenti (lava, shroomlight, crying obsidian, soul fire)
     float emissiveRim = pow(1.0 - NdotV, 3.0) * emissive * 1.25;
-    vec3 emissiveLight = linearAlbedo * (pow(emissive, 1.35) * 2.15 + emissiveRim);
+    vec3 emissiveLight = linearAlbedo * (pow(emissive, 1.35) * 1.25 + emissiveRim * 0.6);
     vec3 finalLinearRgb = diffuse + specularColor + sssLight + emissiveLight;
+
+    // Lava: sorgente pura, senza somma di luce diffusa che la brucerebbe
+    if (vBlockId == 7) {
+        finalLinearRgb = linearAlbedo * 1.6;
+        emissive = 0.8;
+    }
 
     outColor = vec4(finalLinearRgb, rawAlbedo.a);
     outNormal = vec4(N * 0.5 + 0.5, ao);

@@ -17,6 +17,7 @@
  */
 
 #include "/lib/settings.glsl"
+#include "/lib/world.glsl"
 
 uniform sampler2D colortex0; // HDR Linear Scene Color
 uniform sampler2D colortex1; // View-Space Normal (RGB 0..1 -> -1..1) + Material AO (A)
@@ -31,8 +32,6 @@ uniform mat4 gbufferModelViewInverse;
 uniform mat4 shadowModelView;
 uniform mat4 shadowProjection;
 uniform vec3 shadowLightPosition;
-uniform vec3 upPosition;
-uniform vec3 sunPosition;
 uniform float viewWidth;
 uniform float viewHeight;
 uniform float near;
@@ -98,14 +97,16 @@ vec3 computeSSRSkyFallback(vec3 viewDir, vec3 N, vec3 upDir, vec3 sunDir, float 
     vec3 sunN = normalize(sunDir);
     float upDotR = clamp(dot(R, upN), -1.0, 1.0);
     float elevation = clamp(upDotR * 0.5 + 0.5, 0.0, 1.0);
+    if (!hasSkylight) return dimensionFog();
     float sunElev = dot(sunN, upN);
+    float day = dayFactor(sunElev);
 
-    vec3 zenithColor = mix(vec3(0.08, 0.22, 0.55), vec3(0.02, 0.04, 0.10), clamp(1.0 - sunElev, 0.0, 1.0));
-    vec3 horizonColor = mix(vec3(0.45, 0.65, 0.85), vec3(0.70, 0.40, 0.20), clamp(1.0 - abs(sunElev) * 2.0, 0.0, 1.0));
+    vec3 zenithColor = mix(vec3(0.004, 0.008, 0.024), vec3(0.08, 0.22, 0.55), day);
+    vec3 horizonColor = mix(mix(vec3(0.012, 0.024, 0.055), vec3(0.45, 0.65, 0.85), day), vec3(0.70, 0.34, 0.16), twilightFactor(sunElev) * 0.7);
     vec3 skyBase = mix(horizonColor, zenithColor, pow(elevation, 1.4));
 
     // Desaturazione e scurimento durante precipitazioni (cielo nuvoloso/tempesta)
-    vec3 rainySky = vec3(0.25, 0.28, 0.32) * (0.4 + 0.6 * elevation);
+    vec3 rainySky = mix(vec3(0.015, 0.018, 0.028), vec3(0.25, 0.28, 0.32), day) * (0.4 + 0.6 * elevation);
     return mix(skyBase, rainySky, rain * 0.75);
 }
 
@@ -226,7 +227,10 @@ vec3 computeVolumetricLight(vec3 viewPos, float depth, vec2 screenUV, float dith
     vec3 startPos = rayDir * (stepLength * dither);
 
     vec3 accumLight = vec3(0.0);
-    vec3 sunColor = (isEyeInWater == 1) ? vec3(0.18, 0.78, 0.95) : vec3(1.20, 1.15, 1.05);
+    // Di notte la sorgente e' la luna: fasci freddi e deboli, nulli al cambio sole/luna
+    float sunH = sunHeight();
+    vec3 sunColor = directLightColor(sunH) * 1.3;
+    if (isEyeInWater == 1) sunColor = vec3(0.18, 0.78, 0.95) * mix(0.15, 1.0, dayFactor(sunH));
 
     for (int i = 0; i < STEPS; i++) {
         vec3 sampleView = startPos + rayDir * (float(i) * stepLength);
@@ -348,7 +352,7 @@ void main() {
     }
 
     // 2. Volumetric Light / Godrays & Underwater Caustic Shafts
-    if (depth > 0.0001 && (effectiveRain < 0.85 || isEyeInWater == 1)) {
+    if (hasSkylight && depth > 0.0001 && (effectiveRain < 0.85 || isEyeInWater == 1)) {
         vec3 godrays = computeVolumetricLight(viewPos, depth, vTexCoord, dither, effectiveRain);
         color += godrays;
     }
@@ -377,7 +381,7 @@ void main() {
         float sEm = texture(colortex2, sUV).a;
         float luma = dot(sCol, vec3(0.2126, 0.7152, 0.0722));
         float hdrExcess = max(luma - 1.15, 0.0);
-        vec3 contrib = sCol * (sEm * 1.45 + hdrExcess * 0.65);
+        vec3 contrib = sCol * (sEm * 0.70 + hdrExcess * 0.50);
         bloomAccum += contrib * weights[i];
     }
 
