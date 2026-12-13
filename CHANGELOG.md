@@ -3,6 +3,23 @@
 All notable changes to the **Minecraft Studio — Synergic Triptych** suite (`ambient-luminescence`, `aetheria-labpbr-32x`, `luminary-shaders`) are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.2.1] - 2026-12-13
+
+### Fixed
+- **Luminary Shaders**: the Nether portal renders purple again.
+- **Luminary Shaders**: warmer Nether atmosphere.
+- **Luminary Shaders**: clean water without banding, including waterfalls.
+- **Luminary Shaders**: held torch dynamic light is visible again.
+- **Luminary Shaders**: fog at the chunk border hides the hard edge of the loaded world.
+- **Luminary Shaders**: tilted sun path (`sunPathRotation`).
+- **Ambient Luminescence**: fixed a crash (NullPointerException in Sodium) when leaving a world with "Save and Quit".
+
+### Changed
+- **Luminary Shaders**: animated lava with flowing, warping crust, glowing cracks and thermal pulse.
+- **Luminary Shaders**: `Balanced` profile optimized for GTX 1650 class GPUs.
+- **Luminary Shaders**: `Cinematic` profile is sharp by default (blur and chromatic aberration off).
+- **Luminary Shaders**: reorganized Iris options menu (English and Italian).
+
 ## [2.2.0] - 2026-11-21
 
 ### Added
