@@ -16,13 +16,13 @@
   /* the carton's browser surfaces: selection, caret, scrollbar and form accents in the print's inks */
   html { scrollbar-color: #3b403d var(--p-bg); accent-color: var(--p-accent); caret-color: var(--p-accent); }
   ::selection { background: var(--p-accent); color: var(--p-accent-ink); }
-  /* the crease: the box's dashed fold line, in whatever ink the panel is printed on */
-  :root { --crease: 1px dashed color-mix(in oklab, currentColor 34%, transparent); }
+  /* the crease: the box's fold line, a solid hairline, in whatever ink the panel is printed on */
+  :root { --crease: 1px solid color-mix(in oklab, currentColor 12%, transparent); }
   .px { image-rendering: pixelated; }
   /* a spec badge printed on the panel: one flat field of torch amber */
   .badge { display: inline-block; padding: .14em .42em .1em; font: 500 .86em/1.1 var(--font-mono); background: var(--p-accent); color: var(--p-accent-ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
 
-  /* hero: the box front; the render runs to the bottom fold, where the crease is */
+  /* hero: the box front; the render runs to the bottom fold */
   .hero--product { position: relative; }
   .hero__stage > picture > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 30% 55%; }
 
@@ -35,6 +35,7 @@
   .contents h3 { margin: 0; font-size: var(--t-card); transition: color .2s ease-out; }
   .contents p { grid-column: 2; margin: 0; color: var(--p-muted); font-size: var(--t-small); max-width: 52ch; }
   .contents a:hover { background: var(--p-surface); }
+  .contents > li:hover { border-color: color-mix(in oklab, currentColor 22%, transparent); }
   .contents a:hover h3 { color: var(--p-accent); }
   .contents .is-pack img { padding: 12px; box-sizing: border-box; background: var(--p-surface); }
   @media (prefers-reduced-motion: reduce) { .contents a, .contents h3 { transition: none; } }
@@ -71,12 +72,12 @@
   @media (max-width: 379px) { .cue kbd { display: none; } }
 
   /* #textures: the box window on the board white panel; the plates at true pixel scale */
-  .map img { display: block; width: 100%; height: auto; image-rendering: pixelated; border: var(--crease); }
+  .map img { display: block; width: 100%; height: auto; image-rendering: pixelated; }
   .map h3 { margin: 0; }
   .map p { margin: 0; color: var(--muted); }
 
   /* #light: the items on the dark ground, glow sized by light level */
-  .plate { margin: 0; overflow: clip; border: var(--crease); }
+  .plate { margin: 0; overflow: clip; }
   .plate img { display: block; width: 100%; height: auto; }
   .lights .rows__value { font-family: var(--font-mono); font-size: var(--t-small); color: var(--p-accent); font-variant-numeric: tabular-nums; }
   .lights > li { padding-block: var(--s-2); }
