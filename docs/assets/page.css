@@ -127,6 +127,33 @@
   .hero--product { container-type: inline-size; }
   .hero.hero--product .hero__stage:has(> picture) { margin-inline: calc(50% - 50cqw); }
 
+  /* the inspector's second bar: hour and weather, quieter than the profile strip */
+  .strip--env { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-2); }
+  .strip--env > [role="group"] { display: flex; flex: 3 1 240px; border: var(--crease); }
+  .strip--env > [role="group"] + [role="group"] { flex: 2 1 160px; }
+  .strip--env .cue { flex: 1; min-width: 44px; min-height: 44px; font-size: var(--t-small); }
+  .strip--env .cue[aria-pressed="true"] { background: var(--p-surface); color: var(--p-accent); box-shadow: inset 0 -2px 0 var(--p-accent); }
+  /* the extra row may make #profiles taller than one screen: grow, never overlap */
+  main > #profiles { height: auto; min-height: 100svh; }
+  main > #profiles > .wrap { height: auto; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    /* torch light following the pointer across a part's card */
+    @media (hover: hover) and (pointer: fine) {
+      .contents > li { position: relative; }
+      .contents > li::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(220px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 181, 71, .14), transparent 70%); opacity: 0; transition: opacity .2s ease-out; }
+      .contents > li:hover::after { opacity: 1; }
+    }
+    /* entrances, once: the three plates unroll downwards, the four parts rise; 30ms apart */
+    .reveal > .map { clip-path: inset(0 0 100% 0); transition: clip-path .6s ease-out; }
+    .reveal > li { opacity: 0; transform: translateY(10px); transition: opacity .35s ease-out, transform .35s ease-out, border-color .2s ease-out; }
+    .reveal > :nth-child(2) { transition-delay: 30ms; }
+    .reveal > :nth-child(3) { transition-delay: 60ms; }
+    .reveal > :nth-child(4) { transition-delay: 90ms; }
+    .reveal.is-in > .map { clip-path: inset(0 0 0 0); }
+    .reveal.is-in > li { opacity: 1; transform: none; }
+  }
+
   /* ---- breakpoints last, so they win over the rules above ---- */
   @media (min-width: 1024px) {
     #install .grid { flex: 1 1 auto; }

@@ -177,6 +177,17 @@
             <button class="cue" type="button" data-cue="balanced" aria-pressed="true">Balanced <kbd>2</kbd></button>
             <button class="cue" type="button" data-cue="cinematic" aria-pressed="false">Cinematic <kbd>3</kbd></button>
           </div>
+          <div class="strip--env">
+            <div role="group" aria-label="Time of day">
+              <button class="cue" type="button" data-env-time="day" aria-pressed="false">Day</button>
+              <button class="cue" type="button" data-env-time="sunset" aria-pressed="true">Sunset</button>
+              <button class="cue" type="button" data-env-time="night" aria-pressed="false">Night</button>
+            </div>
+            <div role="group" aria-label="Surface">
+              <button class="cue" type="button" data-env-wet="0" aria-pressed="true">Dry</button>
+              <button class="cue" type="button" data-env-wet="1" aria-pressed="false">Rain</button>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -320,5 +331,6 @@
 <script type="module" src="assets/moments/moments.js"></script>
 <script type="module" src="js/relight.js"></script>
 <script type="module" src="js/parts.js"></script>
+<script type="module" src="js/polish.js"></script>
 </body>
 </html>
