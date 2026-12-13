@@ -4,20 +4,17 @@ const box = document.querySelector('dialog.lightbox');
 if (box) {
   const shown = box.querySelector('img');
   const [title, note] = [box.querySelector('h2'), box.querySelector('p')];
-  const open = (img, head, line, item) => {
+  const open = (img, head, line) => {
     shown.src = img.currentSrc || img.src;
     shown.alt = img.alt || head;
     title.textContent = head;
     note.textContent = line;
-    box.classList.toggle('is-item', item);
     box.showModal();
   };
   document.querySelectorAll('.map .zoom').forEach(b => b.addEventListener('click', () => {
     const map = b.closest('.map');
-    open(b.querySelector('img'), map.querySelector('h3').textContent, map.querySelector('p').textContent, false);
+    open(b.querySelector('img'), map.querySelector('h3').textContent, map.querySelector('p').textContent);
   }));
-  document.querySelectorAll('.light-item').forEach(b => b.addEventListener('click', () => open(
-    b.querySelector('img'), b.querySelector('.light-item__name').textContent, b.querySelector('.light-item__level').textContent, true)));
   // the body fills the dialog, so a click on the dialog itself is a click on the backdrop
   box.addEventListener('click', e => { if (e.target === box) box.close(); });
 }
