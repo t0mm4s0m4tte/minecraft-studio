@@ -52,3 +52,6 @@ option.VOLUMETRIC_QUALITY=Volumetric Godrays Quality
 value.VOLUMETRIC_QUALITY.0=Off
 value.VOLUMETRIC_QUALITY.1=Balanced (8 Steps)
 value.VOLUMETRIC_QUALITY.2=Cinematic (16 Steps)
+option.SHADOW_QUALITY=Shadow Filtering Quality
+value.SHADOW_QUALITY.1=Balanced (5 Taps)
+value.SHADOW_QUALITY.2=Cinematic (9 Taps)

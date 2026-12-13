@@ -52,3 +52,6 @@ option.VOLUMETRIC_QUALITY=Qualita Raggi Volumetrici
 value.VOLUMETRIC_QUALITY.0=Disattivo
 value.VOLUMETRIC_QUALITY.1=Bilanciato (8 Passi)
 value.VOLUMETRIC_QUALITY.2=Cinematografico (16 Passi)
+option.SHADOW_QUALITY=Qualita Filtro Ombre
+value.SHADOW_QUALITY.1=Bilanciato (5 Campioni)
+value.SHADOW_QUALITY.2=Cinematografico (9 Campioni)

@@ -59,3 +59,9 @@ vec3 dimensionFog() {
     // Soglia calda molto bassa: la tinta del bioma (es. Warped Forest) resta dominante
     return isNether() ? max(fog, vec3(0.012, 0.006, 0.004)) : fog;
 }
+
+// Nebbia subacquea, condivisa tra deferred (sfondo) e superficie vista da sotto
+vec3 underwaterFogColor(float eyeSky) {
+    if (!hasSkylight) return vec3(0.006, 0.025, 0.05);
+    return mix(vec3(0.004, 0.018, 0.038), vec3(0.028, 0.20, 0.32), dayFactor(sunHeight())) * mix(0.25, 1.0, eyeSky);
+}

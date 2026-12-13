@@ -25,6 +25,7 @@ uniform vec3 cameraPosition;
 uniform vec3 shadowLightPosition;
 uniform mat4 gbufferModelViewInverse;
 uniform int isEyeInWater;
+uniform ivec2 eyeBrightnessSmooth;
 uniform int heldBlockLightValue;
 uniform int heldBlockLightValue2;
 
@@ -179,7 +180,8 @@ void main() {
     float a2 = roughness * roughness;
     float denom = NdotH * NdotH * (a2 - 1.0) + 1.0;
     float sunGlint = (a2 / (3.14159265 * denom * denom)) * NdotL * fresnel;
-    vec3 sunGlintColor = directLightColor(sunH) * 1.75 * clamp(sunGlint * 0.45, 0.0, 4.5) * vLmCoord.y;
+    vec3 sunGlintColor = directLightColor(sunH) * 1.75 * clamp(sunGlint * 0.45, 0.0, 4.5) * vLmCoord.y
+                       * smoothstep(0.0, 0.22, dot(L, upDir)); // niente lama di luce sulla linea d'orizzonte
 
     vec3 finalLinearRgb = mix(waterBodyColor, skyReflect, clamp(fresnel * 0.82, 0.04, 0.92)) + sunGlintColor;
 
@@ -192,7 +194,7 @@ void main() {
         vec3 rayWorld = normalize(vWorldPos);
         vec3 waveWorld = normalize(vec3(worldWaveOffset.x * 0.28, 1.0, worldWaveOffset.z * 0.28));
         float cosUp = abs(dot(rayWorld, waveWorld));
-        float snell = smoothstep(0.55, 0.78, cosUp);
+        float snell = smoothstep(0.35, 0.85, cosUp);
 
         vec3 sunDirWorld = normalize((gbufferModelViewInverse * vec4(sunPosition, 0.0)).xyz);
         float sunSpot = pow(max(dot(rayWorld, sunDirWorld), 0.0), 48.0) * day * vLmCoord.y;
@@ -201,8 +203,11 @@ void main() {
                     + vec3(1.0, 0.95, 0.85) * sunSpot;
         vec3 outside = mix(vec3(0.004, 0.020, 0.040), vec3(0.020, 0.16, 0.26), day) * max(vLmCoord.y, 0.25);
 
-        float surfaceTrans = exp(-length(vViewPos) * 0.035);
-        finalLinearRgb = mix(outside, mix(outside, inside, snell), surfaceTrans);
+        // La superficie e' disegnata dopo deferred: va sfumata qui verso la stessa nebbia
+        // subacquea dello sfondo, altrimenti resta una fascia netta sotto il pelo dell'acqua
+        float surfaceTrans = exp(-length(vViewPos) * 0.045);
+        finalLinearRgb = mix(underwaterFogColor(float(eyeBrightnessSmooth.y) / 240.0),
+                             mix(outside, inside, snell), surfaceTrans);
         finalAlpha = mix(0.80, 0.30, snell * surfaceTrans);
     }
 

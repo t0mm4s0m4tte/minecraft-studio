@@ -6,7 +6,7 @@
  * Parallax Occlusion Mapping (POM) 3D + POM Self-Shadowing,
  * Rain Wetness & Dynamic Puddles con Porosità LabPBR 1.3 (0..64),
  * Cook-Torrance GGX, Subsurface Scattering (B: 65..255),
- * Shadow Map non-lineare simmetrica 9-tap Poisson + shadowcolor0 per ombre colorate,
+ * Shadow Map non-lineare, Poisson 5-tap (9-tap con SHADOW_QUALITY 2) + shadowcolor0 per ombre colorate,
  * Environment IBL (riflessione emisferica cielo/suolo + sole riflesso su metalli e superfici bagnate).
  */
 
@@ -25,7 +25,6 @@ uniform vec3 shadowLightPosition;
 uniform vec3 cameraPosition;
 uniform int heldBlockLightValue;
 uniform int heldBlockLightValue2;
-uniform int shadowMapResolution;
 uniform float wetness;
 uniform float rainStrength;
 uniform int isEyeInWater;
@@ -168,6 +167,8 @@ vec3 sampleColoredShadowMap(vec4 shadowPos, float NdotL) {
     float currentDepth = sp.z - bias;
 
     vec2 texelSize = vec2(1.0 / float(max(shadowMapResolution, 512)));
+#if SHADOW_QUALITY >= 2
+    const int SHADOW_TAPS = 9;
     const vec2 poissonDisk[9] = vec2[9](
         vec2( 0.0,   0.0),
         vec2(-0.75, -0.45),
@@ -179,9 +180,19 @@ vec3 sampleColoredShadowMap(vec4 shadowPos, float NdotL) {
         vec2( 0.15, -0.95),
         vec2(-0.15,  0.95)
     );
+#else
+    const int SHADOW_TAPS = 5;
+    const vec2 poissonDisk[5] = vec2[5](
+        vec2( 0.0,  0.0),
+        vec2(-0.7, -0.7),
+        vec2( 0.7, -0.7),
+        vec2(-0.7,  0.7),
+        vec2( 0.7,  0.7)
+    );
+#endif
 
     vec3 accumShadow = vec3(0.0);
-    for (int i = 0; i < 9; i++) {
+    for (int i = 0; i < SHADOW_TAPS; i++) {
         vec2 sampleUV = sp.xy + poissonDisk[i] * texelSize * 1.35;
         float depthAll = texture(shadowtex0, sampleUV).r;
         if (currentDepth <= depthAll) {
@@ -195,7 +206,7 @@ vec3 sampleColoredShadowMap(vec4 shadowPos, float NdotL) {
             }
         }
     }
-    return accumShadow / 9.0;
+    return accumShadow / float(SHADOW_TAPS);
 #else
     return vec3(1.0);
 #endif
@@ -496,10 +507,20 @@ void main() {
     vec3 emissiveLight = linearAlbedo * (pow(emissive, 1.35) * 1.25 + emissiveRim * 0.6);
     vec3 finalLinearRgb = diffuse + specularColor + sssLight + emissiveLight;
 
-    // Lava: sorgente pura, senza somma di luce diffusa che la brucerebbe
+    // Lava: sorgente pura, senza somma di luce diffusa che la brucerebbe.
+    // Crosta/magma in world-space: varia anche quando il mipmap appiattisce la texture
     if (vBlockId == 7) {
-        finalLinearRgb = linearAlbedo * 1.6;
-        emissive = 0.8;
+        vec3 lavaPos = vWorldPos + cameraPosition;
+        vec2 p = lavaPos.xz + lavaPos.y * vec2(0.7, 0.4);
+        float flow = frameTimeCounter * 0.12;
+        float large = noise2D(p * 0.11 + vec2(flow, flow * 0.6));
+        float small = noise2D(p * 0.37 - vec2(flow * 0.8, flow * 1.3));
+        float luma = dot(linearAlbedo, vec3(0.2126, 0.7152, 0.0722));
+        float heat = smoothstep(0.25, 0.80, large * 0.65 + small * 0.35 + (luma - 0.25) * 0.9);
+        vec3 crust = linearAlbedo * vec3(0.40, 0.16, 0.12) + vec3(0.020, 0.001, 0.0);
+        vec3 magma = linearAlbedo * 2.1 + vec3(0.30, 0.11, 0.008);
+        finalLinearRgb = mix(crust, magma, heat);
+        emissive = mix(0.55, 1.0, heat);
     }
 
     outColor = vec4(finalLinearRgb, rawAlbedo.a);

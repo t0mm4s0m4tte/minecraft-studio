@@ -163,9 +163,7 @@ void main() {
 
     // Colore della nebbia subacquea (usato anche quando dietro non c'e' geometria)
     float eyeSky = float(eyeBrightnessSmooth.y) / 240.0;
-    vec3 underwaterFog = mix(vec3(0.004, 0.018, 0.038), vec3(0.028, 0.20, 0.32), dayFactor(dot(sunDir, upDir)))
-                       * mix(0.25, 1.0, eyeSky);
-    if (!hasSkylight) underwaterFog = vec3(0.006, 0.025, 0.05);
+    vec3 underwaterFog = underwaterFogColor(eyeSky);
     vec3 lavaFog = vec3(0.85, 0.22, 0.03);
 
     // Se è cielo (depth >= 0.9999), applica scattering Rayleigh + Mie preservando sole/stelle
@@ -181,7 +179,10 @@ void main() {
             vec3 atmoSky = computeAtmosphericSky(viewDir, worldDir, upDir, sunDir, effectiveRain);
             // Preserva eventuale disco solare / stelle già disegnati in baseColor
             float baseLuma = dot(baseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
-            vec3 finalSky = mix(atmoSky, max(baseColor.rgb, atmoSky), clamp((baseLuma - 0.35) * 2.0, 0.0, 1.0) * (1.0 - effectiveRain * 0.75));
+            // Il disco sfuma nell'ultima fascia sopra l'orizzonte, senza bordi squadrati
+            float discKeep = smoothstep(0.35, 0.90, baseLuma) * smoothstep(0.0, 0.16, dot(viewDir, upDir))
+                           * (1.0 - effectiveRain * 0.75);
+            vec3 finalSky = mix(atmoSky, max(baseColor.rgb, atmoSky), discKeep);
             outColor = vec4(finalSky, 1.0);
         }
         return;

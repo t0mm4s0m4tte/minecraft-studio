@@ -6,13 +6,13 @@
  *
  * 1. Screen-Space Reflections (SSR) in View-Space:
  *    - Raymarch su superfici dielettriche/metalliche lisce o bagnate (smoothness > 0.65) e acqua.
- *    - Binary search refinement (2 iterazioni) per precisione millimetrica sul bordo d'impatto.
+ *    - Binary search refinement (1-3 iterazioni) per precisione millimetrica sul bordo d'impatto.
  *    - Screen-edge vignette fade per transizione morbida con fallback su gradiente cielo.
  *    - Risparmio energetico di Fresnel Schlick.
  * 2. Volumetric Light / Godrays:
  *    - Dithered raymarching verso la shadow map (shadowtex0) con Bayer 4x4 anti-banding.
  *    - Scattering di fase anisotropo Henyey-Greenstein.
- *    - Scalabile per profilo (Potato: off, Balanced: 8 passi, Cinematic: 16 passi).
+ *    - Scalabile per profilo (Potato: off, Balanced: off, Cinematic: 16 passi).
  * 3. Bloom gaussiano a 9-tap multi-scala su sorgenti emissive ed eccessi HDR.
  */
 
@@ -124,8 +124,8 @@ vec3 computeSSR(vec3 viewPos, vec3 N, float smoothness, float isMetal, vec2 scre
     if (dot(R, N) <= 0.001 || R.z > 0.0) return vec3(0.0);
 
 #if SSR_QUALITY == 1
-    const int MAX_STEPS = 12;
-    const int BINARY_STEPS = 2;
+    const int MAX_STEPS = 8;
+    const int BINARY_STEPS = 1;
     float maxDist = 32.0;
 #else
     const int MAX_STEPS = 24;
@@ -142,6 +142,7 @@ vec3 computeSSR(vec3 viewPos, vec3 N, float smoothness, float isMetal, vec2 scre
     bool hit = false;
     vec2 hitUV = vec2(0.0);
     vec3 stepVec = R * stepSize;
+    float thickness = max(0.85, stepSize * 0.5); // passi lunghi: piu' tolleranza, meno buchi
 
     for (int i = 0; i < MAX_STEPS; i++) {
         rayPos += stepVec;
@@ -159,10 +160,11 @@ vec3 computeSSR(vec3 viewPos, vec3 N, float smoothness, float isMetal, vec2 scre
         float depthDiff = rayPos.z - sceneViewPos.z; // Entrambi negativi in OpenGL View-Space
 
         // Ray dietro la superficie ma entro lo spessore tollerato (0.8 blocchi)
-        if (depthDiff <= 0.0 && depthDiff > -0.85) {
+        if (depthDiff <= 0.0 && depthDiff > -thickness) {
             // Raffinamento binario per trovare l'impatto esatto
             vec3 p0 = rayPos - stepVec;
             vec3 p1 = rayPos;
+            hitUV = sUV.xy; // resta valido se la bisezione non stringe il punto
 
             for (int b = 0; b < BINARY_STEPS; b++) {
                 vec3 mid = (p0 + p1) * 0.5;
@@ -304,33 +306,17 @@ void main() {
     if (depth < 0.9999 && smoothness > 0.65) {
         vec3 ssrColor = vec3(0.0);
 
-        // SSR Roughness Filtering:
-        // Se la superficie è speculare perfetta (smoothness >= 0.92, es. acqua calma, vetro), raymarch singolo nitido.
-        // Se la superficie è satinata (0.65 < smoothness < 0.92, es. metalli levigati, pietre umide),
-        // applica spatial jitter-blur a 3-tap guidato da roughness = 1.0 - smoothness.
+        // SSR Roughness Filtering (solo SSR_QUALITY 2): le superfici satinate
+        // (smoothness < 0.92) usano 2 raggi simmetrici, tutto il resto un raggio nitido
+#if SSR_QUALITY >= 2
         if (smoothness < 0.92) {
-            float roughness = (1.0 - smoothness);
-            float blurRadius = roughness * 0.18;
-
-            // Vettore tangente e bitangente ortogonali alla normale N
             vec3 upVec = abs(N.z) < 0.999 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
-            vec3 tangent = normalize(cross(upVec, N));
-            vec3 bitangent = cross(N, tangent);
-
-            // Tap 1: centrale con micro-offset ditherato
-            vec3 N1 = normalize(N + (tangent * (dither - 0.5) + bitangent * (dither - 0.5)) * (blurRadius * 0.6));
-            vec3 sample1 = computeSSR(viewPos, N1, smoothness, isMetal, vTexCoord, dither);
-
-            // Tap 2: offset positivo lungo la tangente
-            vec3 N2 = normalize(N + (tangent * 0.866 + bitangent * 0.5) * blurRadius);
-            vec3 sample2 = computeSSR(viewPos, N2, smoothness, isMetal, vTexCoord, fract(dither + 0.333));
-
-            // Tap 3: offset negativo lungo la bitangente
-            vec3 N3 = normalize(N + (-tangent * 0.866 - bitangent * 0.5) * blurRadius);
-            vec3 sample3 = computeSSR(viewPos, N3, smoothness, isMetal, vTexCoord, fract(dither + 0.666));
-
-            ssrColor = (sample1 * 0.50) + (sample2 * 0.25) + (sample3 * 0.25);
-        } else {
+            vec3 offset = normalize(cross(upVec, N)) * ((1.0 - smoothness) * 0.18 * (0.5 + 0.5 * dither));
+            ssrColor = 0.5 * (computeSSR(viewPos, normalize(N + offset), smoothness, isMetal, vTexCoord, dither)
+                            + computeSSR(viewPos, normalize(N - offset), smoothness, isMetal, vTexCoord, fract(dither + 0.5)));
+        } else
+#endif
+        {
             ssrColor = computeSSR(viewPos, N, smoothness, isMetal, vTexCoord, dither);
         }
 
