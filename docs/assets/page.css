@@ -17,11 +17,10 @@
   html { scrollbar-color: #3b403d var(--p-bg); accent-color: var(--p-accent); caret-color: var(--p-accent); }
   ::selection { background: var(--p-accent); color: var(--p-accent-ink); }
   /* the crease: the box's dashed fold line, in whatever ink the panel is printed on */
-  :root { --crease: 1px dashed color-mix(in oklab, currentColor 34%, transparent); --sage: #2f8f5b; }
+  :root { --crease: 1px dashed color-mix(in oklab, currentColor 34%, transparent); }
   .px { image-rendering: pixelated; }
   /* a spec badge printed on the panel: one flat field of torch amber */
   .badge { display: inline-block; padding: .14em .42em .1em; font: 500 .86em/1.1 var(--font-mono); background: var(--p-accent); color: var(--p-accent-ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .badge--sage { background: var(--sage); color: var(--p-bg); }
 
   /* hero: the box front; the render runs to the bottom fold, where the crease is */
   .hero--product { position: relative; }
@@ -79,6 +78,12 @@
   .lights .rows__value { font-family: var(--font-mono); font-size: var(--t-small); color: var(--p-accent); font-variant-numeric: tabular-nums; }
   .lights > li { padding-block: var(--s-2); }
 
+  /* #faq: a native accordion. Not .faq: system.js forces those open */
+  .faq-list > details { padding-block: var(--s-4); border-bottom: 1px solid var(--line); }
+  .faq-list summary { font: 500 var(--t-lead)/1.4 var(--font-text); cursor: pointer; padding-block: var(--s-2); }
+  .faq-list summary::marker { color: var(--p-accent); }
+  .faq-list p { margin: var(--s-2) 0; max-width: 64ch; }
+
   /* #install: the system requirements panel, then the .minecraft folder as it ends up */
   .reqs .rows__value { font-family: var(--font-mono); font-size: var(--t-small); text-align: right; }
   .reqs > li { padding-block: var(--s-2); }
@@ -120,14 +125,13 @@
     .hero--product .hero__stage { aspect-ratio: 4 / 3; }
     .contents a { grid-template-columns: 48px minmax(0, 1fr); padding: var(--s-4); }
     .contents a > img { width: 48px; height: 48px; }
-    .relight__panel .rows--spec, #faq .t-lead, #light .link { display: none; }
+    #faq .t-lead { display: none; }
+    .relight__panel .rows > li { padding-block: var(--s-1); font-size: var(--t-small); }
     .lights > li { padding-block: 0; }
-    #faq .faq > details { padding-block: var(--s-2); }
-    .map:not(:first-child) { display: none; }
+    .faq-list > details { padding-block: var(--s-2); }
     .tree ul { padding-block: var(--s-3); }
     .tree li { min-height: 44px; }
     .tree li.dir { margin-top: 0; }
-    .tree li.file--alt { display: none; }
     .install-steps { gap: var(--s-2); }
     #light .stack-5 { gap: var(--s-4); }
     .nav:not(.is-open) .nav__actions { display: none; }
