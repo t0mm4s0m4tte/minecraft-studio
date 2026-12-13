@@ -159,15 +159,26 @@
 
   /* #textures plates open in the lightbox; #light items only react to the pointer */
   .zoom { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
-  .zoom .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .light-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-2); align-content: start; }
-  .light-item { display: grid; justify-items: center; gap: var(--s-1); width: 100%; height: 100%; padding: 32px var(--s-1) var(--s-3); border: 0; background: none; color: var(--p-ink); font: 500 var(--t-small)/1.3 var(--font-text); cursor: default; --glow: 255, 178, 96;
-    background-image: radial-gradient(circle at 50% 64px, rgba(var(--glow), calc(.12 + var(--lv) * .02 + var(--boost, 0))) 24px, transparent calc(34px + var(--lv) * 2px)); }
-  .light-item:hover { --boost: .16; }
-  .light-item.is-soul { --glow: 96, 214, 230; }
-  .light-item img { width: 64px; height: 64px; }
-  .light-item__level { font: 400 var(--t-label)/1 var(--font-mono); color: var(--p-muted); }
-  .lv-4 { --lv: 4; } .lv-8 { --lv: 8; } .lv-10 { --lv: 10; } .lv-12 { --lv: 12; } .lv-14 { --lv: 14; } .lv-15 { --lv: 15; }
+  .light-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-3); align-content: start; }
+  .light-tile { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s-2); min-height: 120px; padding: var(--s-4) var(--s-3); background: var(--p-surface); border: var(--crease); overflow: hidden; cursor: default; text-align: center; --lit: 255, 181, 71; --lit-a: .16; }
+  .light-tile--soul { --lit: 72, 209, 224; --lit-a: .18; }
+  .light-tile::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(circle at 50% 42%, rgba(var(--lit), var(--lit-a)), transparent 70%); opacity: 0; pointer-events: none; }
+  .light-tile__lvl { position: absolute; top: 8px; right: 10px; font: 500 .75rem/1 var(--font-mono); font-variant-numeric: tabular-nums; color: var(--p-muted); }
+  .light-tile img { width: 32px; height: 32px; margin-top: var(--s-2); }
+  .light-tile__name { font: 500 var(--t-small)/1.25 var(--font-text); color: var(--p-ink); }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  @media (max-width: 1023px) { .light-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 639px) { .light-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (hover: hover) and (pointer: fine) {
+    .light-tile:hover { border-color: rgb(var(--lit)); }
+    .light-tile:hover::before { opacity: 1; }
+    .light-tile:hover .light-tile__lvl { color: rgb(var(--lit)); }
+    @media (prefers-reduced-motion: no-preference) {
+      .light-tile::before { transition: opacity 200ms ease-out; }
+      .light-tile img { transition: transform 180ms ease-out; }
+      .light-tile:hover img { transform: scale(1.12); }
+    }
+  }
 
   .lightbox { padding: 0; border: var(--crease); background: var(--p-bg); color: var(--p-ink); max-width: 96vw; max-height: 96vh; }
   .lightbox::backdrop { background: rgba(0, 0, 0, .82); }
@@ -179,9 +190,8 @@
   .lightbox__close { min-width: 64px; min-height: 44px; border: var(--crease); background: var(--p-surface); color: var(--p-ink); font: 500 var(--t-small)/1 var(--font-text); cursor: pointer; }
 
   @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
-    .zoom img, .light-item img { transition: transform 180ms ease-out; }
+    .zoom img { transition: transform 180ms ease-out; }
     .zoom:hover img { transform: scale(1.02); }
-    .light-item:hover img { transform: scale(1.12); }
   }
 
   /* hero: the render is the whole section's ground, the words sit on it under a scrim */
@@ -214,7 +224,6 @@
   /* phone: sections a screen cannot hold take two (--hm), the rest trim to one */
   @media (max-width: 639px) {
     .hero.hero--product .hero__stage::before { background: linear-gradient(180deg, rgba(17, 19, 18, .86) 0%, rgba(17, 19, 18, .76) 62%, rgba(17, 19, 18, .3) 86%, rgba(17, 19, 18, .45) 100%); }
-    .light-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .contents a { grid-template-columns: 48px minmax(0, 1fr); padding: var(--s-4); }
     .contents a > img { width: 48px; height: 48px; }
     #faq .t-lead { display: none; }
