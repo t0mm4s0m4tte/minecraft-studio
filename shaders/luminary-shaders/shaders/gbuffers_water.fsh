@@ -62,11 +62,18 @@ float waveNoise(vec2 p) {
 // Onde in World-Space XZ: due sinusoidi deformate dal rumore + due ottave di rumore in moto
 float evaluateWaveHeight(vec2 xz, float t) {
     vec2 warp = xz + 1.6 * vec2(waveNoise(xz * 0.21 + t * 0.05), waveNoise(xz * 0.17 - t * 0.04));
-    float w1 = sin(warp.x * 1.31 + warp.y * 0.57 + t * 1.55) * 0.36;
-    float w2 = cos(warp.x * 0.62 - warp.y * 1.43 + t * 1.20) * 0.26;
+    float w1 = sin(warp.x * 0.93 + warp.y * 0.41 + t * 1.35) * 0.22;
+    float w2 = cos(warp.x * 0.47 - warp.y * 1.02 + t * 1.05) * 0.16;
     float n1 = (waveNoise(xz * 1.30 + vec2(t * 0.55, t * 0.31)) - 0.5) * 0.70;
     float n2 = (waveNoise(xz * 2.90 - vec2(t * 0.47, -t * 0.66)) - 0.5) * 0.30;
-    return (w1 + w2 + n1 + n2) * 0.085;
+    return (w1 + w2 + n1 + n2) * 0.075;
+}
+
+// Cascate: u = orizzontale lungo la faccia, v = Y che scorre verso il basso
+float evaluateFallHeight(vec2 uv, float t) {
+    float n1 = waveNoise(uv * vec2(2.4, 1.1)) - 0.5;
+    float n2 = waveNoise(uv * vec2(4.7, 2.3) + vec2(t * 0.35, t * 0.9)) - 0.5;
+    return (n1 * 0.7 + n2 * 0.3) * 0.075;
 }
 
 void main() {
@@ -79,14 +86,13 @@ void main() {
 #ifdef DYNAMIC_LIGHTS
     int maxHeldLight = max(heldBlockLightValue, heldBlockLightValue2);
     if (maxHeldLight > 0) {
-        float atten = clamp(1.0 - length(vViewPos) / (float(maxHeldLight) * 1.05), 0.0, 1.0);
-        atten = smoothstep(0.0, 1.0, atten);
-        float dynIntensity = (float(maxHeldLight) / 15.0) * atten * atten;
+        float atten = clamp(1.0 - length(vViewPos) / (float(maxHeldLight) * 1.25), 0.0, 1.0);
+        float dynIntensity = (float(maxHeldLight) / 15.0) * pow(atten, 1.55);
         lm.x = max(lm.x, dynIntensity * 0.92);
-        dynamicTorchLight = vec3(1.35, 0.85, 0.42) * dynIntensity * 0.6;
+        dynamicTorchLight = vec3(1.35, 0.85, 0.42) * dynIntensity * 1.1;
     }
 #endif
-    vec3 light = max(lightmapToLinear(texture(lightmap, lm).rgb) + dynamicTorchLight, MIN_LIGHT);
+    vec3 light = max(lightmapToLinear(texture(lightmap, lm).rgb) + dynamicTorchLight, minAmbientLight());
 
     // Vetro, ghiaccio, portali e altri traslucidi: niente onde, assorbimento o riva
     if (vBlockId != 8) {
@@ -114,8 +120,22 @@ void main() {
 
     // Gradiente orizzontale World-Space -> trasformato correttamente in View-Space tramite gl_NormalMatrix
     vec3 worldWaveOffset = vec3(-(hx - h0) / eps, 0.0, -(hz - h0) / eps);
+
+    // Facce verticali: le onde XZ degenerano in bande, si usano coordinate scorrevoli lungo Y
+    vec3 worldNormal = normalize(mat3(gbufferModelViewInverse) * vNormal);
+    float isVertical = 1.0 - smoothstep(0.35, 0.75, abs(worldNormal.y));
+    if (isVertical > 0.0) {
+        vec3 T = normalize(cross(vec3(0.0, 1.0, 0.0), worldNormal));
+        vec2 uv = vec2(worldPos.x + worldPos.z, worldPos.y + t * 2.2);
+        float f0 = evaluateFallHeight(uv, t);
+        float du = (evaluateFallHeight(uv + vec2(eps, 0.0), t) - f0) / eps;
+        float dv = (evaluateFallHeight(uv + vec2(0.0, eps), t) - f0) / eps;
+        vec3 fallOffset = -(du * (T.x + T.z) * T + vec3(0.0, dv, 0.0));
+        worldWaveOffset = mix(worldWaveOffset, fallOffset, isVertical);
+    }
+
     vec3 viewWaveOffset = gl_NormalMatrix * worldWaveOffset;
-    vec3 waveNormal = normalize(vNormal + viewWaveOffset * 0.55);
+    vec3 waveNormal = normalize(vNormal + viewWaveOffset * 0.28);
 
     // 2. Profondità reale della colonna d'acqua tramite depthtex1 (terreno opaco sotto l'acqua)
     vec2 screenUV = gl_FragCoord.xy / vec2(max(viewWidth, 1.0), max(viewHeight, 1.0));
@@ -170,7 +190,7 @@ void main() {
     // Vista da sotto: finestra di Snell (cielo entro l'angolo critico, riflessione totale fuori)
     if (isEyeInWater == 1) {
         vec3 rayWorld = normalize(vWorldPos);
-        vec3 waveWorld = normalize(vec3(worldWaveOffset.x * 0.55, 1.0, worldWaveOffset.z * 0.55));
+        vec3 waveWorld = normalize(vec3(worldWaveOffset.x * 0.28, 1.0, worldWaveOffset.z * 0.28));
         float cosUp = abs(dot(rayWorld, waveWorld));
         float snell = smoothstep(0.55, 0.78, cosUp);
 

@@ -140,7 +140,7 @@ void main() {
 #endif
 
     vec3 light = lightmapToLinear(texture(lightmap, lm).rgb);
-    vec3 totalAmbient = max(light + dynamicTorchLight, MIN_LIGHT);
+    vec3 totalAmbient = max(light + dynamicTorchLight, minAmbientLight());
 
     vec3 V = normalize(-vViewPos);
     vec3 L = normalize(shadowLightPosition);

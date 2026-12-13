@@ -132,18 +132,17 @@ void main() {
         vec3 toLight = handLightPos - vViewPos;
         float lightDist = length(toLight);
         vec3 L_dyn = toLight / max(lightDist, 0.001);
-        float radius = float(maxHeldLight) * 1.05;
+        float radius = float(maxHeldLight) * 1.25;
         float atten = clamp(1.0 - (lightDist / max(radius, 1.0)), 0.0, 1.0);
-        atten = smoothstep(0.0, 1.0, atten);
         float NdotL_dyn = mix(0.45, 1.0, max(dot(N, L_dyn), 0.0));
-        float dynIntensity = (float(maxHeldLight) / 15.0) * atten * atten;
+        float dynIntensity = (float(maxHeldLight) / 15.0) * pow(atten, 1.55);
         lm.x = max(lm.x, dynIntensity * 0.90);
-        dynamicTorchLight = vec3(1.35, 0.85, 0.42) * dynIntensity * NdotL_dyn;
+        dynamicTorchLight = vec3(1.35, 0.85, 0.42) * dynIntensity * NdotL_dyn * 1.6;
     }
 #endif
 
     vec3 light = lightmapToLinear(texture(lightmap, lm).rgb);
-    vec3 totalAmbient = max(light + dynamicTorchLight, MIN_LIGHT);
+    vec3 totalAmbient = max(light + dynamicTorchLight, minAmbientLight());
 
     vec3 V = normalize(-vViewPos);
     vec3 L = normalize(shadowLightPosition);

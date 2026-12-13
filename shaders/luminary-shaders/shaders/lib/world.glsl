@@ -12,6 +12,15 @@ uniform vec3 upPosition;
 // Luce minima (lineare) per non avere nero assoluto a lightmap 0-2
 const vec3 MIN_LIGHT = vec3(0.060, 0.064, 0.075);
 
+bool isNether() {
+    return !hasSkylight && hasCeiling;
+}
+
+// Nel Nether il minimo e' caldo: quello neutro-bluastro raffredda le zone scure
+vec3 minAmbientLight() {
+    return isNether() ? vec3(0.078, 0.042, 0.030) : MIN_LIGHT;
+}
+
 // Altezza reale del sole: > 0 sopra l'orizzonte, < 0 sotto
 float sunHeight() {
     return dot(normalize(sunPosition), normalize(upPosition));
@@ -46,5 +55,7 @@ vec3 lightmapToLinear(vec3 c) {
 }
 
 vec3 dimensionFog() {
-    return pow(max(fogColor, vec3(0.0)), vec3(2.2));
+    vec3 fog = pow(max(fogColor, vec3(0.0)), vec3(2.2));
+    // Soglia calda molto bassa: la tinta del bioma (es. Warped Forest) resta dominante
+    return isNether() ? max(fog, vec3(0.012, 0.006, 0.004)) : fog;
 }

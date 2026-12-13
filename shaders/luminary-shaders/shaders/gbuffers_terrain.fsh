@@ -405,13 +405,12 @@ void main() {
         vec3 toLight = handLightPos - vViewPos;
         float lightDist = length(toLight);
         vec3 L_dyn = toLight / max(lightDist, 0.001);
-        float radius = float(maxHeldLight) * 1.05;
+        float radius = float(maxHeldLight) * 1.25;
         float atten = clamp(1.0 - (lightDist / max(radius, 1.0)), 0.0, 1.0);
-        atten = smoothstep(0.0, 1.0, atten);
         float NdotL_dyn = mix(0.45, 1.0, max(dot(N, L_dyn), 0.0));
-        float dynIntensity = (float(maxHeldLight) / 15.0) * atten * atten;
+        float dynIntensity = (float(maxHeldLight) / 15.0) * pow(atten, 1.55);
         lm.x = max(lm.x, dynIntensity * 0.92);
-        dynamicTorchLight = vec3(1.35, 0.85, 0.42) * dynIntensity * NdotL_dyn * 0.95;
+        dynamicTorchLight = vec3(1.35, 0.85, 0.42) * dynIntensity * NdotL_dyn * 1.6;
     }
 #endif
 
@@ -453,7 +452,7 @@ void main() {
     vec3 directColor = directLightColor(sunH);
     vec3 celestialIlluminance = skyAmbientColor(sunH, dot(N, upDir) * 0.5 + 0.5) + directColor * NdotL * shadowColor;
     vec3 directSkyLight = skyOnlyLight * celestialIlluminance;
-    vec3 totalLight = max(directSkyLight + blockLight + dynamicTorchLight, MIN_LIGHT);
+    vec3 totalLight = max(directSkyLight + blockLight + dynamicTorchLight, minAmbientLight());
 
 #ifdef PBR_ENABLED
     float roughness = max(pow(1.0 - smoothness, 2.0), 0.02);
