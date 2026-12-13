@@ -1,5 +1,5 @@
 profile.Potato=Potato (Massimi FPS)
-profile.Balanced=Balanced LabPBR (Target <= 3.8ms)
+profile.Balanced=Balanced (3.8ms)
 profile.Cinematic=Cinematic (POM + Micro-AO)
 
 option.PBR_ENABLED=Materiali LabPBR
