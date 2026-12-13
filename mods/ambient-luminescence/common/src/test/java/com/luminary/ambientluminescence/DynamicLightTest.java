@@ -126,6 +126,17 @@ public class DynamicLightTest {
     }
 
     @Test
+    public void testClearDropsPendingDirtySections() {
+        // World unload: nothing may be left to schedule on the renderer after clear()
+        DynamicLightTracker.updateEntitySource(102, 20, 64, 20, 14);
+        DynamicLightTracker.onClientTick();
+        DynamicLightTracker.clear();
+
+        assertNull(DynamicLightTracker.consumeDirtySections());
+        assertEquals(0, DynamicLightTracker.getLuminanceAt(20, 64, 20));
+    }
+
+    @Test
     public void testMaxRadiusFalloffExtension(@TempDir Path tmp) {
         Path configPath = tmp.resolve("ambient_luminescence.json");
         LuminescenceConfig cfg = new LuminescenceConfig();

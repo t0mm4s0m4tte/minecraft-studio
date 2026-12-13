@@ -55,7 +55,9 @@ public final class AmbientLuminescenceClient {
         if (!cfg.enabled) {
             lastHeldLuminance = 0;
             DynamicLightTracker.onClientTick();
-            flushDirtySections(client);
+            if (client.level != null && client.player != null) {
+                flushDirtySections(client);
+            }
             DynamicLightTracker.clear();
             return;
         }
@@ -63,9 +65,8 @@ public final class AmbientLuminescenceClient {
         Player player = client.player;
         ClientLevel level = client.level;
         if (player == null || level == null) {
+            // No world: Sodium has already dropped its section manager, so never schedule rebuilds here.
             lastHeldLuminance = 0;
-            DynamicLightTracker.onClientTick();
-            flushDirtySections(client);
             DynamicLightTracker.clear();
             return;
         }
@@ -162,8 +163,9 @@ public final class AmbientLuminescenceClient {
     }
 
     private static void flushDirtySections(Minecraft client) {
+        if (client.level == null || client.levelRenderer == null) return;
         LongOpenHashSet dirty = DynamicLightTracker.consumeDirtySections();
-        if (dirty != null && client.levelRenderer != null) {
+        if (dirty != null) {
             LongIterator it = dirty.iterator();
             while (it.hasNext()) {
                 long sec = it.nextLong();
