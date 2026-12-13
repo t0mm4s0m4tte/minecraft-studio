@@ -161,6 +161,35 @@ def validate_texture_set(block_name, textures_dir, strict_labpbr=False):
             if invalid_emissive:
                 errors.append(f"{os.path.basename(spec_file)}: canale Alpha (emissivo) ha valori 255 (LabPBR 1.3 richiede 0..254)")
 
+    if strict_labpbr and os.path.exists(normal_file):
+        pixels, err = decode_png_pixels(normal_file)
+        if err:
+            errors.append(f"Errore analisi pixel {os.path.basename(normal_file)}: {err}")
+        elif pixels:
+            # Z ricostruito da X/Y (scala 0..255): sotto 150 la normale è estrema
+            limit = 1.0 - (150 / 255.0) ** 2
+            if any((r / 127.5 - 1) ** 2 + (g / 127.5 - 1) ** 2 > limit for r, g in {p[:2] for p in pixels}):
+                errors.append(f"{os.path.basename(normal_file)}: normale estrema (Z < 150)")
+
+    mcmeta_file = base_file + ".mcmeta"
+    if strict_labpbr and os.path.exists(mcmeta_file):
+        try:
+            with open(mcmeta_file, "r", encoding="utf-8-sig") as f:
+                meta_json = json.load(f)
+            if "animation" in meta_json and not meta_json["animation"]:
+                errors.append(f"{block_name}.png.mcmeta: blocco 'animation' vuoto")
+        except Exception as e:
+            errors.append(f"{block_name}.png.mcmeta non valido: {e}")
+
+    # Regressioni di classificazione materiale
+    if strict_labpbr and os.path.exists(spec_file):
+        pixels, err = decode_png_pixels(spec_file)
+        opaque = [p for p in pixels or [] if p != (0, 0, 0, 0)]
+        if block_name in ("bedrock", "grass_block_side") and any(p[2] > 64 for p in opaque):
+            errors.append(f"{block_name}_s.png: SSS su un blocco minerale/terra (B > 64)")
+        if block_name in ("lava_still", "lava_flow") and any(p[3] < 160 for p in opaque):
+            errors.append(f"{block_name}_s.png: lava con emissività < 160")
+
     return errors, warnings
 
 def check_texture_properties(root_dir):
