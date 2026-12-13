@@ -1,0 +1,136 @@
+@font-face { font-family: "Epilogue"; src: url(fonts/epilogue-latin.woff2) format("woff2"); font-weight: 400 700; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url(fonts/jetbrains-mono-latin.woff2) format("woff2"); font-weight: 400 500; font-display: swap; }
+:root {
+  --p-bg: #111312; --p-surface: #1b1e1c; --p-ink: #f2efe6; --p-muted: #a7ab9f;
+  --p-accent: #ffb547; --p-accent-ink: #111312; --p-action: #ffb547; --p-action-ink: #111312;
+  --p-inv-bg: #f2efe6; --p-inv-surface: #e0ddd5; --p-inv-ink: #111312; --p-inv-muted: #5c5d59;
+  --p-inv-accent: #111312; --p-inv-accent-ink: #f2efe6; --p-inv-action: #111312; --p-inv-action-ink: #f2efe6;
+  --font-display: "Epilogue", system-ui, sans-serif;
+  --font-text: "Epilogue", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 400;
+  --display-tracking: -0.035em;
+  --display-tracking-xl: -0.045em;
+  --ly-scale: 0.97;
+}
+  /* the carton's browser surfaces: selection, caret, scrollbar and form accents in the print's inks */
+  html { scrollbar-color: #3b403d var(--p-bg); accent-color: var(--p-accent); caret-color: var(--p-accent); }
+  ::selection { background: var(--p-accent); color: var(--p-accent-ink); }
+  /* the crease: the box's dashed fold line, in whatever ink the panel is printed on */
+  :root { --crease: 1px dashed color-mix(in oklab, currentColor 34%, transparent); --sage: #2f8f5b; }
+  .px { image-rendering: pixelated; }
+  /* a spec badge printed on the panel: one flat field of torch amber */
+  .badge { display: inline-block; padding: .14em .42em .1em; font: 500 .86em/1.1 var(--font-mono); background: var(--p-accent); color: var(--p-accent-ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .badge--sage { background: var(--sage); color: var(--p-bg); }
+
+  /* hero: the box front; the render runs to the bottom fold, where the crease is */
+  .hero--product { position: relative; }
+  .hero__stage > picture > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 30% 55%; }
+  .hero--product::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; border-top: 1px dashed color-mix(in oklab, var(--p-ink) 70%, transparent); pointer-events: none; z-index: 2; }
+
+  /* #parts: the box's contents panel, one die-cut window, one row a part */
+  .contents { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-3); }
+  .contents > li { border: var(--crease); }
+  .contents a { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: var(--s-1) var(--s-5); align-items: center; padding: var(--s-4) var(--s-5); color: inherit; text-decoration: none; transition: background-color .2s ease-out; }
+  .contents a > img { grid-row: 1 / span 2; width: 72px; height: 72px; }
+  .contents__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s-1) var(--s-3); }
+  .contents h3 { margin: 0; font-size: var(--t-card); transition: color .2s ease-out; }
+  .contents p { grid-column: 2; margin: 0; color: var(--p-muted); font-size: var(--t-small); max-width: 52ch; }
+  .contents a:hover { background: var(--p-surface); }
+  .contents a:hover h3 { color: var(--p-accent); }
+  .contents .is-pack img { padding: 12px; box-sizing: border-box; background: var(--p-surface); }
+  @media (prefers-reduced-motion: reduce) { .contents a, .contents h3 { transition: none; } }
+
+  /* #profiles: the test strip; the live preview over three exposures, the active one flooded in amber */
+  .relight__frame { position: relative; aspect-ratio: 4 / 3; overflow: clip; background: var(--p-surface); border: var(--crease); }
+  .relight__frame > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .relight__frame img { object-fit: cover; }
+  .relight__frame canvas { opacity: 0; cursor: crosshair; touch-action: none; }
+  .is-live .relight__frame canvas { opacity: 1; }
+  .is-live .relight__frame img { visibility: hidden; }
+  .strip { display: grid; grid-template-columns: repeat(3, 1fr); border: var(--crease); border-top: 0; }
+  .cue { min-height: 56px; border: 0; border-radius: 0; background: transparent; color: var(--p-ink);
+         font: 500 var(--t-body)/1 var(--font-text); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2);
+         transition: background-color .18s ease-out, color .18s ease-out, transform .12s ease-out; }
+  .cue + .cue { border-left: var(--crease); }
+  .cue kbd { font: 500 var(--t-label)/1 var(--font-mono); color: var(--p-muted); }
+  .cue:hover { background: var(--p-surface); }
+  .cue:active { transform: scale(.97); }
+  .cue[aria-pressed="true"] { background: var(--p-accent); color: var(--p-accent-ink); }
+  .cue[aria-pressed="true"] kbd { color: var(--p-accent-ink); }
+  .budget { display: grid; gap: var(--s-2); }
+  .budget__value { font: 400 var(--t-stat)/1 var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+  .budget__value small { font-size: var(--t-body); color: var(--p-muted); margin-left: var(--s-1); }
+  .meter { height: 8px; background: var(--p-surface); overflow: clip; }
+  .meter > i { display: block; height: 100%; width: 100%; background: var(--p-accent); transform-origin: left; transform: scaleX(var(--load, .23)); transition: transform .35s cubic-bezier(.2,.8,.2,1); }
+  @media (prefers-reduced-motion: reduce) { .meter > i, .cue { transition: none; } }
+  .relight__panel .rows > li { padding-block: var(--s-3); }
+  .relight__panel .rows__value { font-family: var(--font-mono); font-size: var(--t-small); font-variant-numeric: tabular-nums; }
+  @media (max-width: 379px) { .cue kbd { display: none; } }
+
+  /* #textures: the box window on the board white panel; the plates at true pixel scale */
+  .map img { display: block; width: 100%; height: auto; image-rendering: pixelated; border: var(--crease); }
+  .map h3 { margin: 0; }
+  .map p { margin: 0; color: var(--muted); }
+
+  /* #light: the items on the dark ground, glow sized by light level */
+  .plate { margin: 0; overflow: clip; border: var(--crease); }
+  .plate img { display: block; width: 100%; height: auto; }
+  .lights .rows__value { font-family: var(--font-mono); font-size: var(--t-small); color: var(--p-accent); font-variant-numeric: tabular-nums; }
+  .lights > li { padding-block: var(--s-2); }
+
+  /* #install: the system requirements panel, then the .minecraft folder as it ends up */
+  .reqs .rows__value { font-family: var(--font-mono); font-size: var(--t-small); text-align: right; }
+  .reqs > li { padding-block: var(--s-2); }
+  .tree { border: var(--crease); overflow: clip; }
+  .tree__bar { padding: var(--s-3) var(--s-5); border-bottom: var(--crease); font: 500 var(--t-small)/1 var(--font-mono); color: var(--p-muted); }
+  .tree ul { list-style: none; margin: 0; padding: var(--s-3) var(--s-5) var(--s-5); display: grid; gap: var(--s-1); }
+  .tree li { display: flex; align-items: center; gap: var(--s-3); min-height: 48px; }
+  .tree li.dir { font: 500 var(--t-small)/1 var(--font-mono); color: var(--p-muted); margin-top: var(--s-3); }
+  .tree li.file { padding-left: var(--s-6); }
+  .tree li.file img { width: 32px; height: 32px; flex: none; }
+  .tree li.file a { font: 500 var(--t-small)/1.3 var(--font-mono); }
+  /* the three dependencies the .mrpack does not download: Modrinth's own mark on a tile, so the column of icons stays even */
+  .tree li.file--dep img { padding: 6px; box-sizing: border-box; background: var(--p-surface); }
+  .install-steps { margin: 0; padding-left: 0; list-style-position: inside; display: grid; gap: var(--s-3); }
+  .install-steps li::marker { font-family: var(--font-mono); color: var(--p-accent); }
+  .install-steps code { font-family: var(--font-mono); font-size: var(--t-small); color: var(--p-accent); overflow-wrap: anywhere; }
+
+  /* ---- breakpoints last, so they win over the rules above ---- */
+  @media (min-width: 1024px) {
+    #install .grid { flex: 1 1 auto; }
+    #install .tree { align-self: stretch; }
+    #install .tree li { min-height: 52px; }
+  }
+  /* tablet: the desktop splits hold (text 5 columns, visual 7); #install stacks so the folder fills the screen */
+  @media (min-width: 640px) and (max-width: 1023px) {
+    .grid > .span-5 { grid-column: 1 / span 5; }
+    .grid > .span-7.start-6 { grid-column: 6 / span 7; }
+    #parts .grid > *, #install .grid > *, #profiles .grid > * { grid-column: 1 / -1; }
+    .grid > .map.span-4 { grid-column: auto / span 4; }
+    #profiles .rows--spec { display: none; }
+    .cue { min-height: 48px; }
+    .relight__panel .rows > li { padding-block: var(--s-2); }
+    #install .tree li { min-height: 52px; }
+    #install .tree li.file img { width: 40px; height: 40px; }
+  }
+  /* phone: sections a screen cannot hold take two (--hm), the rest trim to one */
+  @media (max-width: 639px) {
+    #parts, #install, footer.closing { --hm: 2; }
+    .hero--product .hero__stage { aspect-ratio: 4 / 3; }
+    .contents a { grid-template-columns: 48px minmax(0, 1fr); padding: var(--s-4); }
+    .contents a > img { width: 48px; height: 48px; }
+    .relight__panel .rows--spec, #faq .t-lead, #light .link { display: none; }
+    .lights > li { padding-block: 0; }
+    #faq .faq > details { padding-block: var(--s-2); }
+    .map:not(:first-child) { display: none; }
+    .tree ul { padding-block: var(--s-3); }
+    .tree li { min-height: 44px; }
+    .tree li.dir { margin-top: 0; }
+    .tree li.file--alt { display: none; }
+    .install-steps { gap: var(--s-2); }
+    #light .stack-5 { gap: var(--s-4); }
+    .nav:not(.is-open) .nav__actions { display: none; }
+    .nav:not(.is-open) .nav__actions + .nav__toggle { margin-left: auto; }
+  }
+  @media (max-width: 379px) { .closing__cta .btn--xl { padding-inline: var(--s-5); font-size: var(--t-body); } }

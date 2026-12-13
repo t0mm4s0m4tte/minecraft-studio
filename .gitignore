@@ -45,3 +45,16 @@ CLAUDE.md
 scratch/
 packs/aetheria-labpbr-32x/vanilla_raw_16x/
 convert_pngs.ps1
+
+# Secrets & local tool state
+.env*
+docs/.taste-skill/
+.taste-skill/
+.impeccable/
+.enola/
+.agents/
+.claude/
+
+# Site images are shipped by GitHub Pages (override *.jpg)
+!docs/share.jpg
+!docs/img/*.jpg
