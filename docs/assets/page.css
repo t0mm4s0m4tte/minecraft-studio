@@ -107,6 +107,26 @@
   .install-steps li::marker { font-family: var(--font-mono); color: var(--p-accent); }
   .install-steps code { font-family: var(--font-mono); font-size: var(--t-small); color: var(--p-accent); overflow-wrap: anywhere; }
 
+  /* these sections are as tall as their content, not one or two screens */
+  main > #spec, main > #parts, main > #faq, main > #install, footer.closing#contact { height: auto; min-height: 0; padding-block: clamp(3.5rem, 8vw, 6.5rem); }
+  main > #spec { padding-block: clamp(3rem, 7vw, 5rem); }
+  main > section[id] { scroll-margin-top: 24px; } /* a menu jump leaves the heading clear of the fixed header */
+  main > :is(#spec, #parts, #faq, #install) > .wrap, footer.closing#contact > .wrap { height: auto; }
+  footer.closing#contact > .wrap { grid-template-rows: auto auto; }
+
+  /* #textures: the three plates share a bottom line, however many lines the words take */
+  #textures .grid > .map { display: flex; flex-direction: column; align-self: stretch; }
+  .map img { margin-top: auto; }
+
+  /* header menu: "Parts" is a button, and its diagrams are shown whole */
+  button.nav__link { border: 0; background: none; font-family: inherit; cursor: pointer; }
+  .nav__item.is-closed.is-closed > .nav__menu { opacity: 0; visibility: hidden; transition-delay: 0s; }
+  .menu-card .panel img.px { object-fit: contain; background: var(--p-surface); }
+
+  /* full-bleed hero picture measured on the page, not the viewport: 100vw counts the scrollbar */
+  .hero--product { container-type: inline-size; }
+  .hero.hero--product .hero__stage:has(> picture) { margin-inline: calc(50% - 50cqw); }
+
   /* ---- breakpoints last, so they win over the rules above ---- */
   @media (min-width: 1024px) {
     #install .grid { flex: 1 1 auto; }
@@ -127,7 +147,6 @@
   }
   /* phone: sections a screen cannot hold take two (--hm), the rest trim to one */
   @media (max-width: 639px) {
-    #parts, #install, footer.closing { --hm: 2; }
     .hero--product .hero__stage { aspect-ratio: 4 / 3; }
     .contents a { grid-template-columns: 48px minmax(0, 1fr); padding: var(--s-4); }
     .contents a > img { width: 48px; height: 48px; }

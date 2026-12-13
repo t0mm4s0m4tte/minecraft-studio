@@ -6,3 +6,7 @@
 /* this nav has one link and no menu button: keep it on a phone, past system.css */
 header.nav .nav__actions.nav__actions { display: flex; margin-left: auto; }
 header.nav .nav__actions.nav__actions > a:not(.btn--primary) { display: inline-flex; align-items: center; min-height: 44px; }
+.legal a[href="#it"] { display: inline-block; padding-block: 10px; color: var(--p-accent); text-decoration: underline; text-underline-offset: 3px; }
+.legal-foot { border-top: 1px solid var(--line); padding-block: 32px; font-size: var(--t-small); color: var(--muted); }
+.legal-foot a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.legal-foot p { margin: 8px 0 0; max-width: 68ch; }
