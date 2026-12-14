@@ -53,7 +53,7 @@
         <div class="nav__menu">
           <div class="wrap grid">
             <a class="menu-card span-4" href="#profiles">
-              <div class="panel"><img class="frame__img" src="img/hero-960.jpg" alt="A stone and copper hall open to the sea at sunset, rendered with Luminary Shaders" loading="lazy" decoding="async"></div>
+              <div class="panel"><img class="frame__img" src="img/hero-960.jpg" alt="A lake at sunset with clear reflective water, rendered with Luminary Shaders" loading="lazy" decoding="async"></div>
               <span class="t-card">Luminary Shaders</span>
               <span class="t-small muted">Iris shader pack, three profiles</span>
             </a>
@@ -101,7 +101,7 @@
         <picture>
           <source media="(max-width: 639px)" srcset="img/hero-phone.jpg" width="800" height="726">
           <source media="(max-width: 1023px)" srcset="img/hero-1920.jpg" width="1920" height="1080">
-          <img src="img/hero-1920.jpg" srcset="img/hero-960.jpg 960w, img/hero-1920.jpg 1920w" sizes="100vw" width="1920" height="1080" alt="A stone and copper hall with torches, open through an arch onto a clear sea at sunset" fetchpriority="high" data-source="client" data-subject="in-game render with the Triptych">
+          <img src="img/hero-1920.jpg" srcset="img/hero-960.jpg 960w, img/hero-1920.jpg 1920w" sizes="100vw" width="1920" height="1080" alt="A lake between cliffs at sunset: clear water reflecting a lantern, a stone shore and a wooden deck" fetchpriority="high" data-source="client" data-subject="in-game screenshot with the Triptych">
         </picture>
       </div>
     </div></div>
@@ -148,6 +148,31 @@
     </div>
   </section>
 
+  <section class="section" id="compare" aria-labelledby="compare-h">
+    <div class="wrap stack-5">
+      <div class="section-head">
+        <h2 id="compare-h">Before and after. <span class="muted">Real screenshots.</span></h2>
+        <p>Drag the handle, or focus it and use the arrow keys. Same spot, same camera, Triptych off and on.</p>
+      </div>
+      <div class="ba">
+        <div class="ba__frame">
+          <img class="ba__after" src="img/compare/water-on.webp" width="1280" height="720" alt="Triptych on: a lake with clear water reflecting a lantern, under a clouded sunset sky" loading="lazy" decoding="async">
+          <img class="ba__before" src="img/compare/water-off.webp" width="1280" height="720" alt="Triptych off: the same lake with flat dark blue water and a plain sky" loading="lazy" decoding="async">
+          <span class="ba__tag ba__tag--before" aria-hidden="true">Off</span>
+          <span class="ba__tag ba__tag--after" aria-hidden="true">On</span>
+          <span class="ba__line" aria-hidden="true"></span>
+          <input class="ba__range" type="range" min="0" max="100" value="50" aria-label="Share of the picture shown without the Triptych, percent">
+        </div>
+        <div class="strip strip--scenes" role="group" aria-label="Scene">
+          <button class="cue" type="button" aria-pressed="true" data-scene="water" data-on="on" data-before="Triptych off: the same lake with flat dark blue water and a plain sky" data-after="Triptych on: a lake with clear water reflecting a lantern, under a clouded sunset sky">Reflections and sky</button>
+          <button class="cue" type="button" aria-pressed="false" data-scene="cherry" data-on="on" data-before="Triptych off: a cherry grove under flat light and square clouds" data-after="Triptych on: the same cherry grove under soft clouds and warm light">Cherry grove</button>
+          <button class="cue" type="button" aria-pressed="false" data-scene="trial" data-on="on-torch" data-before="Triptych off: an almost black trial chamber corridor" data-after="Triptych on, torch in hand: tuff brick relief and copper lit along the corridor">Trial chamber, torch</button>
+          <button class="cue" type="button" aria-pressed="false" data-scene="nether" data-on="on" data-before="Triptych off: a flat orange lava sea in the Nether" data-after="Triptych on: the same lava sea with bright moving veins">Nether lava</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <section class="section" id="profiles" aria-labelledby="profiles-h" data-relight>
     <div class="wrap">
       <div class="grid">
@@ -188,6 +213,16 @@
               <button class="cue" type="button" data-env-wet="1" aria-pressed="false">Rain</button>
             </div>
           </div>
+        </div>
+      </div>
+      <div class="bench grid grid--top">
+        <div class="span-5 stack-3">
+          <h3>Measured on a GTX 1650</h3>
+          <p class="bench__data">60 fps vsync &middot; GPU 69% &middot; p99.5 52 fps &middot; 1080p &middot; D:12 &middot; Balanced</p>
+          <p class="t-small muted">One plains scene in the Overworld, Ryzen 5 3600. Your results will vary.</p>
+        </div>
+        <div class="span-7 start-6">
+          <button class="zoom" type="button" aria-haspopup="dialog"><img loading="lazy" decoding="async" src="img/benchmark-gtx1650.webp" width="1920" height="1080" alt="Minecraft F3 screen showing 60 fps, GPU 69%, a GeForce GTX 1650 and the Luminary Balanced profile"><span class="sr-only">, enlarge</span></button>
         </div>
       </div>
     </div>
@@ -352,5 +387,6 @@
 <script type="module" src="js/relight.js"></script>
 <script type="module" src="js/parts.js"></script>
 <script type="module" src="js/polish.js"></script>
+<script type="module" src="js/compare.js"></script>
 </body>
 </html>

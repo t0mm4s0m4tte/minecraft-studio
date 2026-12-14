@@ -3,10 +3,12 @@
 Run from the repo root: python scripts/build_site_images.py
 Writes docs/img/plate-{colour,normal,specular}.png (4x, for the Textures section)
 and docs/img/atlas-{albedo,normal,spec,height}.png (1x, opaque RGB, for the live preview).
+With a folder argument, instead builds the hero, Before/After and benchmark images from real screenshots.
 """
+import sys
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageOps
 
 ROOT = Path(__file__).resolve().parent.parent
 TEX = ROOT / "packs/aetheria-labpbr-32x/assets/minecraft/textures/block"
@@ -84,7 +86,40 @@ def light_plot(out, cell=256, item=128):
     glow.save(OUT / out, optimize=True)
 
 
+# real in-game screenshots -> hero, social card, before/after pairs and the F3 benchmark shot
+PAIRS = {  # site name: (before, after)
+    "water": ("overworld_water_off", "overworld_water_on"),
+    "cherry": ("overworld_cherry_off", "overworld_cherry_on"),
+    "trial": ("overworld_trial_off", "overworld_trial_on_torch"),
+    "nether": ("nether_slider1_off", "nether_slider1_on"),
+}
+
+
+def marketing(src):
+    def shot(name):
+        return Image.open(src / f"{name}.png").convert("RGB")
+
+    def jpg(im, size, path, centering=(0.5, 0.5)):
+        fitted = ImageOps.fit(im, size, Image.LANCZOS, centering=centering)
+        fitted.save(path, quality=82, optimize=True, progressive=True)
+
+    hero = shot("overworld_water_on")
+    jpg(hero, (1920, 1080), OUT / "hero-1920.jpg")
+    jpg(hero, (960, 540), OUT / "hero-960.jpg")
+    jpg(hero, (800, 726), OUT / "hero-phone.jpg", (0.65, 0.5))  # keeps the lantern reflection
+    jpg(hero, Image.open(OUT.parent / "share.jpg").size, OUT.parent / "share.jpg")
+    (OUT / "compare").mkdir(exist_ok=True)
+    for key, names in PAIRS.items():
+        for name, state in zip(names, ("off", "on-torch" if key == "trial" else "on")):
+            shot(name).resize((1280, 720), Image.LANCZOS).save(OUT / "compare" / f"{key}-{state}.webp", quality=82, method=6)
+    # full size: the F3 text has to stay readable in the lightbox
+    shot("benchmark_gtx1650_balanced").save(OUT / "benchmark-gtx1650.webp", quality=82, method=6)
+
+
 if __name__ == "__main__":
+    if len(sys.argv) > 1:  # python scripts/build_site_images.py <folder of screenshots>
+        marketing(Path(sys.argv[1]))
+        sys.exit("ok")
     light_plot("light-plot.png")
     plate("", "plate-colour.png")
     plate("_n", "plate-normal.png")

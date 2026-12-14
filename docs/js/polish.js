@@ -15,6 +15,12 @@ if (box) {
     const map = b.closest('.map');
     open(b.querySelector('img'), map.querySelector('h3').textContent, map.querySelector('p').textContent);
   }));
+  // the F3 screenshot: full width and smooth, so its text stays readable
+  document.querySelector('.bench .zoom')?.addEventListener('click', e => {
+    box.classList.add('lightbox--shot');
+    open(e.currentTarget.querySelector('img'), 'GTX 1650, Balanced, 1080p', 'The F3 screen of the measured scene.');
+  });
+  box.addEventListener('close', () => box.classList.remove('lightbox--shot'));
   // the body fills the dialog, so a click on the dialog itself is a click on the backdrop
   box.addEventListener('click', e => { if (e.target === box) box.close(); });
 }
