@@ -1,0 +1,107 @@
+[
+  {
+    "id": "devlog-02-gtx1650",
+    "type": "devlog",
+    "slug": "devlog-02-gtx1650",
+    "title": "A 3.8 ms budget, run on a GTX 1650",
+    "subtitle": "Devlog #02: how the Balanced profile is scoped",
+    "slides": [
+      {"image": "benchmark-gtx1650.webp", "label": "F3 CAPTURE · GTX 1650 · BALANCED", "note": "1920x1080, Ryzen 5 3600, 60 fps with vsync on. A capture, not a frame-time benchmark."},
+      {"image": "light-plot.png", "label": "AMBIENT LUMINESCENCE", "note": "Dynamic light from held and dropped items, with zero per-frame allocations."}
+    ],
+    "points": ["Potato: <= 1.2 ms GPU budget", "Balanced: <= 3.8 ms (default)", "Cinematic: <= 6.5 ms", "Budgets are targets, not cross-hardware benchmarks"],
+    "instagram": "Devlog #02: the GPU budget behind Luminary Shaders.\n\nEach profile has a frame-time target: Potato <= 1.2 ms, Balanced <= 3.8 ms (default), Cinematic <= 6.5 ms. These are design budgets, not measured results across hardware.\n\nSlide 2 is an F3 capture on a GTX 1650 running Balanced.",
+    "x": [
+      "Devlog #02: Luminary Shaders has a GPU budget per profile. Balanced, the default, targets <= 3.8 ms.\n\nThis is an F3 capture on a GTX 1650 running it, 1080p, vsync on. (1/3)",
+      "Dynamic light is a CPU cost too. Ambient Luminescence (Fabric + NeoForge, Java 21) is written for zero per-frame allocations, so it gives the GC nothing extra to collect. (2/3)",
+      "Three profiles: Potato, Balanced, Cinematic. Iris + Sodium, MIT licensed. The budgets are targets, so tell us what you measure on your card. (3/3)"
+    ],
+    "x_images": ["benchmark-gtx1650.webp", "light-plot.png"]
+  },
+  {
+    "id": "showcase-cherry-grove",
+    "type": "showcase",
+    "slug": "cherry-grove",
+    "title": "Cherry Grove, vanilla vs Triptych",
+    "subtitle": "Same camera, Minecraft 1.21.1",
+    "slides": [
+      {"image": "compare/cherry-off.webp", "label": "VANILLA 1.21.1", "note": "Triptych off."},
+      {"image": "compare/cherry-on.webp", "label": "LUMINARY + AETHERIA", "note": "Triptych on: shaders and 32x LabPBR textures."}
+    ],
+    "points": ["LabPBR 1.3 normal and specular maps", "Foliage shadows synced in world space", "Iris + Sodium, Fabric and NeoForge", "Balanced budget <= 3.8 ms"],
+    "instagram": "Cherry Grove in 1.21.1: vanilla, then the Triptych.\n\nSame camera. 32x LabPBR 1.3 textures and Luminary Shaders, built to one technical contract.",
+    "x": ["Cherry Grove, Minecraft 1.21.1. Vanilla vs Triptych, same camera.\n\nIris + Sodium, MIT licensed, Balanced budget <= 3.8 ms."],
+    "x_images": ["compare/cherry-off.webp", "compare/cherry-on.webp"],
+    "reddit": {"images": ["compare/cherry-on.webp"], "title": "Cherry Grove with Luminary Shaders + Aetheria LabPBR 32x (1.21.1)", "comment": "Iris + Sodium, 32x LabPBR 1.3 pack and shader written together. MIT, source and before/after slider: {link}"}
+  },
+  {
+    "id": "devlog-03-zero-alloc",
+    "type": "devlog",
+    "slug": "devlog-03-zero-alloc-light",
+    "title": "Dynamic light without per-frame garbage",
+    "subtitle": "Devlog #03: Ambient Luminescence",
+    "slides": [
+      {"image": "light-plot.png", "label": "LIGHT SOURCES", "note": "Held items, dropped items, mobs and projectiles."},
+      {"image": "compare/trial-on-torch.webp", "label": "TRIAL CHAMBERS · TORCH IN HAND", "note": "Mod light reaches the shader through the lightmap."}
+    ],
+    "points": ["Primitive FastUtil maps, no boxing", "Immutable atomic snapshot, lock-free reads", "Only affected chunk sections are marked dirty", "Fabric + NeoForge, Java 21"],
+    "instagram": "Devlog #03: dynamic light without per-frame garbage.\n\nAmbient Luminescence keeps the render loop free of allocations: primitive maps, an immutable snapshot for reads, and only the affected chunk sections rebuilt.",
+    "x": [
+      "Devlog #03: Ambient Luminescence adds dynamic light from held items, mobs and projectiles, with a rule of zero per-frame allocations. (1/3)",
+      "No new BlockPos or Vec3 in the loop, no boxing, no stream lambdas. FastUtil primitive maps and an immutable snapshot that readers never lock. (2/3)",
+      "Only the chunk sections a light touches get marked dirty. Fabric + NeoForge, Java 21, MIT licensed. (3/3)"
+    ],
+    "x_images": ["light-plot.png", "compare/trial-on-torch.webp"]
+  },
+  {
+    "id": "showcase-nether",
+    "type": "showcase",
+    "slug": "nether",
+    "title": "The Nether, vanilla vs Triptych",
+    "subtitle": "Emission maps and bloom in 1.21.1",
+    "slides": [
+      {"image": "compare/nether-off.webp", "label": "VANILLA 1.21.1", "note": "Triptych off."},
+      {"image": "compare/nether-on.webp", "label": "LUMINARY + AETHERIA", "note": "Triptych on: LabPBR emission feeding the bloom pass."}
+    ],
+    "points": ["Emission read from the LabPBR specular alpha", "5-tap tent bloom", "Iris + Sodium, Fabric and NeoForge", "Balanced budget <= 3.8 ms"],
+    "instagram": "The Nether in 1.21.1: vanilla, then the Triptych.\n\nEmission comes from the LabPBR maps in the pack, and the shader reads exactly those channels.",
+    "x": ["The Nether in 1.21.1. Vanilla vs Triptych, same camera.\n\nEmission from LabPBR maps, bloom from Luminary Shaders. MIT licensed."],
+    "x_images": ["compare/nether-off.webp", "compare/nether-on.webp"],
+    "reddit": {"images": ["compare/nether-on.webp"], "title": "Nether with Luminary Shaders + Aetheria LabPBR 32x (1.21.1)", "comment": "Emission is driven by the LabPBR 1.3 maps. Iris + Sodium, MIT: {link}"}
+  },
+  {
+    "id": "showcase-water",
+    "type": "showcase",
+    "slug": "water-reflections",
+    "title": "Water reflections, vanilla vs Triptych",
+    "subtitle": "Beer-Lambert water and SSR in 1.21.1",
+    "slides": [
+      {"image": "compare/water-off.webp", "label": "VANILLA 1.21.1", "note": "Triptych off."},
+      {"image": "compare/water-on.webp", "label": "LUMINARY SHADERS", "note": "Triptych on: screen-space reflections and depth absorption."}
+    ],
+    "points": ["World-space Beer-Lambert water", "Energy-conserving screen-space reflections", "Iris + Sodium, Fabric and NeoForge", "Balanced budget <= 3.8 ms"],
+    "instagram": "Water in 1.21.1: vanilla, then Luminary Shaders.\n\nDepth absorption follows Beer-Lambert in world space, and reflections are screen-space.",
+    "x": ["Water in Minecraft 1.21.1, vanilla vs Luminary Shaders.\n\nWorld-space Beer-Lambert absorption plus screen-space reflections. MIT licensed."],
+    "x_images": ["compare/water-off.webp", "compare/water-on.webp"],
+    "reddit": {"images": ["compare/water-on.webp"], "title": "Water and reflections in Luminary Shaders (1.21.1)", "comment": "Beer-Lambert absorption and SSR, Iris + Sodium. MIT: {link}"}
+  },
+  {
+    "id": "devlog-04-labpbr-strict",
+    "type": "devlog",
+    "slug": "devlog-04-labpbr-strict",
+    "title": "1,620 texture sets, one strict check",
+    "subtitle": "Devlog #04: validating LabPBR 1.3",
+    "slides": [
+      {"image": "plate-normal.png", "label": "NORMAL MAP", "note": "One of the three maps in every texture set."},
+      {"image": "plate-specular.png", "label": "SPECULAR MAP", "note": "Smoothness, F0 or metal, porosity or SSS, emission."}
+    ],
+    "points": ["1,620 sets, 4,860 RGBA PNGs", "1,015 blocks and 605 items", "validate_labpbr.py --strict --all", "54 anti-tiling blockstates"],
+    "instagram": "Devlog #04: checking 4,860 PNGs against LabPBR 1.3.\n\nEvery texture set goes through a strict validator, so the shader can trust what each channel means.",
+    "x": [
+      "Devlog #04: Aetheria 32x has 1,620 texture sets, 4,860 PNGs. Checking LabPBR channels by eye does not scale. (1/3)",
+      "validate_labpbr.py --strict --all goes through every set against the LabPBR 1.3 layout: smoothness, F0 or metal ID, porosity or SSS, emission. (2/3)",
+      "Pack and shader follow one written contract, so a channel means the same thing on both sides. Open source, MIT. (3/3)"
+    ],
+    "x_images": ["plate-normal.png", "plate-specular.png"]
+  }
+]

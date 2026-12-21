@@ -58,3 +58,6 @@ docs/.taste-skill/
 # Site images are shipped by GitHub Pages (override *.jpg)
 !docs/share.jpg
 !docs/img/*.jpg
+
+# Marketing autopilot local state
+scripts/marketing_autopilot/state.json
